@@ -197,6 +197,21 @@ function finderAlbum(albumId) {
 // ── Similar tracks (YouTube Music) ───────────────────────────────
 // Tracks similar to one track, by artist + title - see
 // downtify/providers.py. Needs no key.
+function openDiscoveryCache(name) {
+  return API.post('/api/library/playlists/discovery/open', { name })
+}
+
+function getPlaylistMix(payload) {
+  return API.post('/api/library/playlists/discovery/mix', payload)
+}
+
+const discoveryCacheSettings = {
+  get: () => API.get('/api/settings/discovery-cache'),
+  save: (tracks, mib) =>
+    API.put('/api/settings/discovery-cache', { tracks, mib }),
+  clear: () => API.delete('/api/settings/discovery-cache'),
+}
+
 function saveDiscoveryTrack(payload) {
   return API.post('/api/library/playlists/discovery', payload)
 }
@@ -1353,6 +1368,9 @@ export default {
   finderAlbum,
   getSimilarTracks,
   saveDiscoveryTrack,
+  openDiscoveryCache,
+  getPlaylistMix,
+  discoveryCacheSettings,
   getStreamUrl,
   prefetchStream,
   getArtistArt,

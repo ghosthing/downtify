@@ -530,6 +530,7 @@ from .discover import (
     recommendations,
     spotify_collections,
 )
+from .discovery_cache import DiscoveryCache
 from .download_log import OUTCOME_COMPLETED, OUTCOME_SKIPPED, DownloadLog
 from .download_queue import PendingDownload, PendingDownloads, queue_pause
 from .downloader import (
@@ -1455,6 +1456,7 @@ class AppState:
     library_sync: Optional[LibrarySync] = None
     library_trash: Any = None
     transcoder: Optional[Transcoder] = None
+    mix_cache: Optional[DiscoveryCache] = None
     stream_cache: Optional[StreamCache] = None
     cover_thumbs: Optional[CoverThumbs] = None
     discovery: Any = None
@@ -8021,6 +8023,121 @@ def _split_owned(
     return wanted, owned
 
 
+def _mix_cache():
+    if state.mix_cache is None:
+        raise HTTPException(503, 'Discovery cache is not ready')
+    return state.mix_cache
+
+
+@router.get('/api/settings/discovery-cache')
+async def discovery_cache_info():
+    return _mix_cache().status()
+
+
+@router.put('/api/settings/discovery-cache')
+async def discovery_cache_settings(request: Request):
+    cache = _mix_cache()
+    payload = await _json_object(request)
+    try:
+        cache.configure(payload.get('tracks'), payload.get('mib'))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return cache.status()
+
+
+@router.delete('/api/settings/discovery-cache')
+async def clear_discovery_cache():
+    cache = _mix_cache()
+    cache.clear()
+    return cache.status()
+
+
+@router.post('/api/library/playlists/discovery/open')
+async def open_discovery_cache(request: Request):
+    name = str((await _json_object(request)).get('name') or '')
+    entry = await asyncio.to_thread(require_playlist_visible, name, request)
+    cache = _mix_cache()
+    token = cache.open(
+        request_user_id(request), name, entry.get('files') or []
+    )
+    return {'token': token, 'visit': uuid.uuid4().hex}
+
+
+@router.post('/api/library/playlists/discovery/mix')
+async def playlist_discovery_mix(request: Request):
+    payload = await _json_object(request)
+    owner = request_user_id(request)
+    name = str(payload.get('name') or '')
+    entry = await asyncio.to_thread(require_playlist_visible, name, request)
+    cache = _mix_cache()
+    artist = str(payload.get('artist') or '').strip()[:200]
+    title = str(payload.get('track') or '').strip()[:200]
+    if library_only.enabled(state.settings):
+        tracks = await asyncio.to_thread(
+            library_only.similar,
+            entries_for_request(request),
+            artist,
+            title,
+            cache.status()['tracks'],
+        )
+        return tracks
+    token, visit = (str(payload.get(k) or '') for k in ('token', 'visit'))
+    if len(token) != 32 or len(visit) != 32:
+        raise HTTPException(400, 'Open the playlist first')
+
+    async def lookup():
+        data = await asyncio.to_thread(
+            providers.youtube_similar_tracks, artist, title, limit=50
+        )
+        songs = data.get('tracks') or []
+        if not songs:
+            return []
+        found = await asyncio.to_thread(_lookup_detailed, request, songs)
+        local = {m['input_index']: m['row']['file'] for m in found['matches']}
+        originals = set(entry.get('files') or [])
+        return [
+            dict(song, in_library=i in local)
+            for i, song in enumerate(songs)
+            if local.get(i) not in originals
+        ]
+
+    @contextlib.asynccontextmanager
+    async def fetch(song):
+        if song.get('in_library') or not state.stream_cache:
+            yield None
+            return
+        limit = _max_track_duration_seconds()
+        if limit and (song.get('duration') or 0) > limit:
+            yield None
+            return
+        async with state.stream_cache.discovery_source(
+            song['song_id'],
+            stream.resolve_cookies_file(state.cookies_store),
+            limit,
+            cache.status()['mib'] * 1024**2,
+        ) as path:
+            yield path
+
+    try:
+        with library_only.policy.external(state.settings):
+            tracks = await cache.mix(
+                owner,
+                name,
+                token,
+                visit,
+                lookup,
+                fetch,
+                lambda coro: spawn_task(
+                    coro, name='stream-prefetch-discovery'
+                ),
+            )
+    except LookupError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(502, str(exc)) from exc
+    return {'tracks': tracks}
+
+
 def _discovery_destination(name, request):
     entry = require_playlist_visible(name, request)
     if entry.get('liked') or is_liked_playlist(name):
@@ -8065,13 +8182,19 @@ async def _discovery_audio(payload, folder, request, ctx):
                 cookies_file=stream.resolve_cookies_file(state.cookies_store),
                 max_seconds=_max_track_duration_seconds(),
             )
-            file = await asyncio.to_thread(
-                discovery_save.keep_audio,
-                state.downloader,
-                source,
-                song,
-                folder,
+            hold = (
+                state.mix_cache.lease(source)
+                if state.mix_cache
+                else contextlib.nullcontext(source)
             )
+            with hold as readable:
+                file = await asyncio.to_thread(
+                    discovery_save.keep_audio,
+                    state.downloader,
+                    readable,
+                    song,
+                    folder,
+                )
         except (
             ValueError,
             TrackTooLongError,
@@ -10925,8 +11048,13 @@ async def stream_file_endpoint(
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     if not was_cached:
         record_stream_fetch_traffic(path, request_user_id(request))
-    return FileResponse(
-        str(path),
+    response = (
+        state.mix_cache.response
+        if state.mix_cache and path.parent == state.mix_cache.directory
+        else FileResponse
+    )
+    return response(
+        path,
         media_type=stream.media_type_for(path),
         filename=f'{vid}{path.suffix}',
     )

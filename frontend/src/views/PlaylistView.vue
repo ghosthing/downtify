@@ -798,6 +798,17 @@ const discovering = computed(
     player.context.value?.playlistName === playlist.value?.name
 )
 
+// Only the initial navigation opens a snapshot. Live library and file-count
+// updates do not replace the pool under a playing mix.
+let cacheVisit = null
+function openCache(name) {
+  // A playlist can be browsed even when its radio service is unavailable.
+  return API.openDiscoveryCache(name).then(
+    (res) => res.data,
+    () => null
+  )
+}
+
 async function toggleDiscovery() {
   if (discovering.value) {
     player.endDiscovery()
@@ -821,7 +832,15 @@ async function toggleDiscovery() {
   const startIndex = Math.max(0, player.currentIndex.value)
   const seed = originals[startIndex]
   try {
-    const { data } = await API.getSimilarTracks(seed.artist, seed.title, 30)
+    const visit =
+      (await cacheVisit) || (await (cacheVisit = openCache(source.name)))
+    if (player.context.value !== session) return
+    const { data } = await API.getPlaylistMix({
+      ...visit,
+      name: source.name,
+      artist: seed.artist,
+      track: seed.title,
+    })
     if (player.context.value !== session) return
     const candidates = (data.tracks || []).map((song) =>
       songToPlayerTrack(song, library.findTrack)
@@ -834,6 +853,7 @@ async function toggleDiscovery() {
     ui.toast(t('similar.noPlaylistSuggestions'))
   } catch (err) {
     if (player.context.value !== session) return
+    if (err?.response?.status === 409) cacheVisit = null
     ui.toast(err?.response?.data?.detail || t('similar.noPlaylistSuggestions'))
   }
   player.endDiscovery()
@@ -975,6 +995,7 @@ watch(
 watch(
   () => String(route.query.name || ''),
   async (name) => {
+    cacheVisit = name ? openCache(name) : null
     missing.value = []
     missingLoaded.value = false
     hidden.value = []

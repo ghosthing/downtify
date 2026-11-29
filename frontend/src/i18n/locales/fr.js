@@ -426,6 +426,10 @@ export default {
     playlist: 'Playlist',
   },
   similar: {
+    prefetchCount: 'Suggestions à précharger par playlist (1 à 50)',
+    cacheLimit: 'Taille maximale du cache',
+    cacheUsed: 'Espace utilisé',
+    clearCache: 'Vider le cache découverte',
     addToNamed: 'Ajouter à {name}',
     addToOther: 'Ajouter à une autre playlist…',
     playlistDiscovery: 'Mode découverte',

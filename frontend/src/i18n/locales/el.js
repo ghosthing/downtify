@@ -426,6 +426,10 @@ export default {
     playlist: 'Λίστα αναπαραγωγής',
   },
   similar: {
+    prefetchCount: 'Προτάσεις για προφόρτωση ανά λίστα (1–50)',
+    cacheLimit: 'Μέγιστο μέγεθος κρυφής μνήμης',
+    cacheUsed: 'Χώρος σε χρήση',
+    clearCache: 'Εκκαθάριση κρυφής μνήμης προτάσεων',
     addToNamed: 'Προσθήκη στο {name}',
     addToOther: 'Προσθήκη σε άλλη λίστα…',
     playlistDiscovery: 'Λειτουργία ανακάλυψης',

@@ -406,6 +406,10 @@ export default {
     playlist: '재생목록',
   },
   similar: {
+    prefetchCount: '재생목록당 미리 받을 추천곡 (1~50)',
+    cacheLimit: '최대 캐시 크기',
+    cacheUsed: '사용 중인 공간',
+    clearCache: '추천 캐시 비우기',
     addToNamed: '{name}에 추가',
     addToOther: '다른 재생목록에 추가…',
     playlistDiscovery: '음악 발견 모드',

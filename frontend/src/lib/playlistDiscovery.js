@@ -24,7 +24,7 @@ export function discoveryQueue(
     if (track.file) files.add(track.file)
     if (track.video_id) videos.add(track.video_id)
     fresh.push({ ...track, discovery: true })
-    if (fresh.length === 30) break
+    if (fresh.length === 50) break
   }
   const queue = []
   let used = 0

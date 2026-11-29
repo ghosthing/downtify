@@ -33,7 +33,7 @@ describe('playlist discovery queue', () => {
     expect(mixed.map((t) => t.title).join(' ')).toBe('1 2 3 4 5 6 a 7 8 9 1')
   })
 
-  it('deduplicates by recording ID and by path and limits a session to 30', () => {
+  it('deduplicates by recording ID and by path and limits a session to 50', () => {
     const candidates = [
       { ...song('x'), file: '1' },
       { ...song('a'), video_id: 'same' },
@@ -44,10 +44,10 @@ describe('playlist discovery queue', () => {
         .filter((t) => t.discovery)
         .map((t) => t.title)
     ).toEqual(['a'])
-    const many = Array.from({ length: 120 }, (_, i) => song(i + 100))
+    const many = Array.from({ length: 150 }, (_, i) => song(i + 100))
     const pool = Array.from({ length: 80 }, (_, i) => song(i + 300))
     expect(
       discoveryQueue(many, pool, 0).filter((t) => t.discovery)
-    ).toHaveLength(30)
+    ).toHaveLength(50)
   })
 })

@@ -386,6 +386,10 @@ export default {
     playlist: '播放清單',
   },
   similar: {
+    prefetchCount: '每個播放清單預載的推薦歌曲數（1–50）',
+    cacheLimit: '快取大小上限',
+    cacheUsed: '已使用空間',
+    clearCache: '清空探索快取',
     addToNamed: '加入{name}',
     addToOther: '加入其他播放清單…',
     playlistDiscovery: '探索模式',

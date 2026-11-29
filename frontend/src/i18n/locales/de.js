@@ -424,6 +424,10 @@ export default {
     playlist: 'Playlist',
   },
   similar: {
+    prefetchCount: 'Vorab geladene Empfehlungen pro Playlist (1–50)',
+    cacheLimit: 'Maximale Cachegröße',
+    cacheUsed: 'Belegter Speicher',
+    clearCache: 'Entdeckungscache leeren',
     addToNamed: 'Zu {name} hinzufügen',
     addToOther: 'Zu anderer Playlist hinzufügen…',
     playlistDiscovery: 'Entdeckungsmodus',

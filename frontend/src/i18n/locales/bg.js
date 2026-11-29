@@ -410,6 +410,10 @@ export default {
     playlist: 'Плейлист',
   },
   similar: {
+    prefetchCount: 'Предварително заредени предложения за плейлист (1–50)',
+    cacheLimit: 'Максимален размер на кеша',
+    cacheUsed: 'Използвано място',
+    clearCache: 'Изчистване на кеша за предложения',
     addToNamed: 'Добавяне в {name}',
     addToOther: 'Добавяне в друг плейлист…',
     playlistDiscovery: 'Режим за откриване',

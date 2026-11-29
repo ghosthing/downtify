@@ -457,6 +457,10 @@ export default {
     playlist: 'Плейлист',
   },
   similar: {
+    prefetchCount: 'Предзагрузка рекомендаций на плейлист (1–50)',
+    cacheLimit: 'Максимальный размер кэша',
+    cacheUsed: 'Занято места',
+    clearCache: 'Очистить кэш рекомендаций',
     addToNamed: 'Добавить в {name}',
     addToOther: 'Добавить в другой плейлист…',
     playlistDiscovery: 'Режим открытий',

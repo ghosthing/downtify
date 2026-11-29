@@ -414,6 +414,10 @@ export default {
     playlist: 'Çalma listesi',
   },
   similar: {
+    prefetchCount: 'Liste başına önceden yüklenecek öneri (1–50)',
+    cacheLimit: 'En büyük önbellek boyutu',
+    cacheUsed: 'Kullanılan alan',
+    clearCache: 'Keşif önbelleğini temizle',
     addToNamed: '{name} listesine ekle',
     addToOther: 'Başka listeye ekle…',
     playlistDiscovery: 'Keşif modu',

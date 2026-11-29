@@ -415,6 +415,10 @@ export default {
     playlist: 'Lejátszási lista',
   },
   similar: {
+    prefetchCount: 'Előre betöltött ajánlások listánként (1–50)',
+    cacheLimit: 'Gyorsítótár maximális mérete',
+    cacheUsed: 'Foglalt terület',
+    clearCache: 'Ajánlások gyorsítótárának ürítése',
     addToNamed: 'Hozzáadás ehhez: {name}',
     addToOther: 'Hozzáadás másik listához…',
     playlistDiscovery: 'Felfedezés mód',

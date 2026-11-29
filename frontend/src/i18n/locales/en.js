@@ -407,6 +407,10 @@ export default {
     playlist: 'Playlist',
   },
   similar: {
+    prefetchCount: 'Suggestions to preload per playlist (1–50)',
+    cacheLimit: 'Maximum cache size',
+    cacheUsed: 'Cache storage used',
+    clearCache: 'Clear discovery cache',
     addToNamed: 'Add to {name}',
     addToOther: 'Add to another playlist…',
     playlistDiscovery: 'Discovery mix',

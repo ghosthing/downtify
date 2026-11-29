@@ -380,6 +380,10 @@ export default {
     playlist: '播放列表',
   },
   similar: {
+    prefetchCount: '每个播放列表预加载的推荐歌曲数（1–50）',
+    cacheLimit: '最大缓存大小',
+    cacheUsed: '已用空间',
+    clearCache: '清空发现缓存',
     addToNamed: '添加到{name}',
     addToOther: '添加到其他播放列表…',
     playlistDiscovery: '发现模式',

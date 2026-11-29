@@ -522,6 +522,8 @@ def _open_library_stores(monitor_db_path: Path | Database) -> None:
     api.state.library_sync = LibrarySync(library_db)
     api.state.transcoder = transcoder_from_env(DATABASE_DIR)
     api.state.stream_cache = stream_cache_from_env(DATABASE_DIR)
+    api.state.mix_cache = api.DiscoveryCache(DATABASE_DIR / 'discovery_cache')
+    api.state.stream_cache.discovery_lookup = api.state.mix_cache.cached
     api.state.cover_thumbs = CoverThumbs(DATABASE_DIR / 'cover_thumbs')
     api.state.discover = DiscoverStore(library_db)
     api.state.cover_cache = CoverArtCache(DATABASE_DIR / 'cover_cache')

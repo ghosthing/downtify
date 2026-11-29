@@ -164,6 +164,8 @@
             </SettingGroup>
           </template>
 
+          <DiscoveryCacheSettings v-else-if="section === 'discovery-cache'" />
+
           <!-- Audio sources -->
           <template v-else-if="section === 'sources'">
             <SettingGroup
@@ -1400,6 +1402,7 @@ import ConnectionTest from '/src/components/settings/ConnectionTest.vue'
 import PathSuggestInput from '/src/components/settings/PathSuggestInput.vue'
 import PresetPicker from '/src/components/settings/PresetPicker.vue'
 import AccountSettings from '/src/components/settings/AccountSettings.vue'
+import DiscoveryCacheSettings from '/src/components/settings/DiscoveryCacheSettings.vue'
 import NormalizationSettings from '/src/components/settings/NormalizationSettings.vue'
 import NavidromeRatings from '/src/components/settings/NavidromeRatings.vue'
 import ServerPortSetting from '/src/components/settings/ServerPortSetting.vue'
@@ -1585,6 +1588,12 @@ const sections = computed(() =>
     auth.user.value?.role,
     [
       { id: 'general', icon: 'sliders', label: t('settings.general') },
+      {
+        id: 'discovery-cache',
+        icon: 'wand',
+        label: t('similar.playlistDiscovery'),
+        admin: true,
+      },
       {
         id: 'sources',
         icon: 'download',
