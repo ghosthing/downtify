@@ -2015,6 +2015,9 @@ export default {
     playlistCover: 'Playlist-Cover speichern',
     playlistCoverHint:
       'Speichere das Cover der Playlist neben der .m3u-Datei, damit Medienserver es statt eines Standardsymbols anzeigen.',
+    downloadBandwidth: 'Downloadrate des Servers',
+    downloadBandwidthHint:
+      'Gemeinsam für alle Konten, auch für manuelle Importe. 0 = unbegrenzt.',
     pacingGroup: 'Drosselung',
     parallel: 'Parallele Downloads',
     parallelHint:

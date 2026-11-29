@@ -1972,6 +1972,9 @@ export default {
     playlistCover: 'Salvar a capa da playlist',
     playlistCoverHint:
       'Grava a capa da própria playlist ao lado do .m3u, para os servidores de mídia mostrarem ela no lugar de um ícone genérico.',
+    downloadBandwidth: 'Velocidade de download do servidor',
+    downloadBandwidthHint:
+      'Compartilhada por todas as contas, inclusive nas importações manuais. 0 = sem limite.',
     pacingGroup: 'Ritmo',
     parallel: 'Downloads simultâneos',
     parallelHint:

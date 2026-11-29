@@ -1826,6 +1826,8 @@ export default {
     playlistCover: '保存播放列表封面',
     playlistCoverHint:
       '将播放列表专属封面保存到 .m3u 文件旁，媒体服务器即可显示封面而非通用图标。',
+    downloadBandwidth: '服务器下载速度',
+    downloadBandwidthHint: '所有账号共享，包括手动导入。0 表示不限速。',
     pacingGroup: '下载节奏',
     parallel: '并行下载数',
     parallelHint: '同时下载或同步的歌曲数量。',

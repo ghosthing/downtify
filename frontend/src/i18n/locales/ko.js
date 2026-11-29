@@ -1948,6 +1948,9 @@ export default {
     playlistCover: '재생목록 커버 아트 저장',
     playlistCoverHint:
       '.m3u 파일 옆에 재생목록 커버 이미지를 함께 저장하여 미디어 서버에서 기본 아이콘 대신 커버가 표시되도록 합니다.',
+    downloadBandwidth: '서버 다운로드 속도',
+    downloadBandwidthHint:
+      '수동 가져오기를 포함해 모든 계정이 공유합니다. 0 = 무제한.',
     pacingGroup: '다운로드 속도 조절',
     parallel: '동시 다운로드 수',
     parallelHint: '동시에 다운로드하거나 동기화할 곡의 수입니다.',

@@ -2009,6 +2009,9 @@ export default {
     playlistCover: 'Enregistrer la pochette de la playlist',
     playlistCoverHint:
       'Écrit la pochette de la playlist à côté de son .m3u, pour que les serveurs multimédias l’affichent au lieu d’une icône générique.',
+    downloadBandwidth: 'Vitesse de téléchargement du serveur',
+    downloadBandwidthHint:
+      'Plafond partagé entre tous les comptes, imports manuels compris. 0 = illimité.',
     pacingGroup: 'Cadence',
     parallel: 'Téléchargements simultanés',
     parallelHint: 'Nombre de titres téléchargés ou synchronisés en même temps.',

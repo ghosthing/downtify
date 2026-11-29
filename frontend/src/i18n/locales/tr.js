@@ -1953,6 +1953,9 @@ export default {
     playlistCover: 'Çalma listesi kapağını kaydet',
     playlistCoverHint:
       'Çalma listesinin kendi kapağını .m3u dosyasının yanına yazar; medya sunucuları genel bir simge yerine onu gösterir.',
+    downloadBandwidth: 'Sunucu indirme hızı',
+    downloadBandwidthHint:
+      'Elle içe aktarma dahil tüm hesaplar için ortaktır. 0 = sınırsız.',
     pacingGroup: 'Hız',
     parallel: 'Eşzamanlı indirmeler',
     parallelHint: 'Aynı anda kaç şarkı indirileceği veya eşitleneceği.',

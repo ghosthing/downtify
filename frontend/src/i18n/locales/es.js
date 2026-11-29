@@ -1988,6 +1988,9 @@ export default {
     playlistCover: 'Guardar la portada de la playlist',
     playlistCoverHint:
       'Escribe la portada de la propia playlist junto a su .m3u, para que los servidores multimedia la muestren en vez de un icono genérico.',
+    downloadBandwidth: 'Velocidad de descarga del servidor',
+    downloadBandwidthHint:
+      'Compartida por todas las cuentas, incluidas las importaciones manuales. 0 = sin límite.',
     pacingGroup: 'Ritmo',
     parallel: 'Descargas simultáneas',
     parallelHint: 'Cuántas canciones se descargan o sincronizan a la vez.',

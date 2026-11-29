@@ -1931,6 +1931,9 @@ export default {
     playlistCover: 'Save playlist cover art',
     playlistCoverHint:
       "Write the playlist's own artwork next to its .m3u, so media servers show it instead of a generic icon.",
+    downloadBandwidth: 'Server download speed',
+    downloadBandwidthHint:
+      'Shared by all accounts, including manual imports. 0 = unlimited.',
     pacingGroup: 'Pacing',
     parallel: 'Parallel downloads',
     parallelHint: 'How many songs download or sync at the same time.',

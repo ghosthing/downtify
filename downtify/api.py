@@ -504,6 +504,7 @@ from .auth import (
     client_ip,
     trusted_proxies_from_env,
 )
+from .bandwidth import downloads as download_bandwidth
 from .buy_links import buy_links
 from .cookies import MAX_COOKIES_BYTES, CookiesStore, InvalidCookiesFile
 from .cover_cache import CoverArtCache
@@ -821,6 +822,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     # the copy the library already has (issue #546).
     'artist_watch_complete_albums': False,
     'max_parallel_downloads': 3,
+    'download_limit_kib_s': 0,
     'download_delay_seconds': 0,
     'download_retry_budget_minutes': 0,
     'max_track_duration_seconds': MAX_TRACK_DURATION_SECONDS,
@@ -896,7 +898,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     # Each user sees only their own songs (issue #620): the ones they
     # downloaded and those of the playlists they may open. Admins still
     # see everything. See ``allowed_entry_keys``.
-    'per_user_library': False,
+    'per_user_library': True,
     # The Navidrome account's plays and stars count in admins' Discover
     # (issue #423, ``downtify/navidrome_listens.py``).
     'discover_navidrome_plays': False,
@@ -3073,6 +3075,14 @@ def _load_settings(path: Path) -> dict[str, Any]:
                     merged[k] = {**DEFAULT_SETTINGS[k], **v}
                 else:
                     merged[k] = v
+            # V3 wrote the shared-library default even when nobody chose it.
+            # The first V4 settings save persists both the new field and any
+            # later explicit choice to use the shared library again.
+            if 'download_limit_kib_s' not in saved:
+                merged['per_user_library'] = True
+            rate = merged['download_limit_kib_s']
+            if type(rate) is not int or not 0 <= rate <= 2**31 - 1:
+                merged['download_limit_kib_s'] = 0
             merged['max_parallel_downloads'] = _clamp_parallel_downloads(
                 merged['max_parallel_downloads']
             )
@@ -7196,6 +7206,7 @@ async def replace_track_audio_from_file(
                     raise HTTPException(
                         status_code=413, detail='The file is too large'
                     )
+                await asyncio.to_thread(download_bandwidth.consume, len(chunk))
                 handle.write(chunk)
         if not size:
             raise HTTPException(status_code=400, detail='The file is empty')
@@ -8085,25 +8096,55 @@ async def playlist_discovery_mix(request: Request):
     if len(token) != 32 or len(visit) != 32:
         raise HTTPException(400, 'Open the playlist first')
 
+    first_matches = None
+
     async def lookup():
+        nonlocal first_matches
         data = await asyncio.to_thread(
             providers.youtube_similar_tracks, artist, title, limit=50
         )
         songs = data.get('tracks') or []
-        if not songs:
-            return []
-        found = await asyncio.to_thread(_lookup_detailed, request, songs)
-        local = {m['input_index']: m['row']['file'] for m in found['matches']}
+        first_matches = await matches(songs)
         originals = set(entry.get('files') or [])
         return [
-            dict(song, in_library=i in local)
-            for i, song in enumerate(songs)
-            if local.get(i) not in originals
+            song
+            for song in songs
+            if first_matches.get(song.get('song_id'), {}).get('file')
+            not in originals
+        ]
+
+    async def matches(songs):
+        if not songs:
+            return {}
+        found = await asyncio.to_thread(_lookup_detailed, request, songs)
+        return {
+            songs[m['input_index']]['song_id']: m['row']
+            for m in found['matches']
+            if 'song_id' in songs[m['input_index']]
+        }
+
+    async def resolve(songs):
+        local = (
+            first_matches
+            if first_matches is not None
+            else await matches(songs)
+        )
+        return [
+            dict(
+                song,
+                source='library',
+                file=local[song['song_id']]['file'],
+                artist=local[song['song_id']].get('artist')
+                or next(iter(song.get('artists') or []), ''),
+            )
+            if song['song_id'] in local
+            else song
+            for song in songs
         ]
 
     @contextlib.asynccontextmanager
     async def fetch(song):
-        if song.get('in_library') or not state.stream_cache:
+        if song.get('source') == 'library' or not state.stream_cache:
             yield None
             return
         limit = _max_track_duration_seconds()
@@ -8115,6 +8156,7 @@ async def playlist_discovery_mix(request: Request):
             stream.resolve_cookies_file(state.cookies_store),
             limit,
             cache.status()['mib'] * 1024**2,
+            owner=owner,
         ) as path:
             yield path
 
@@ -8130,12 +8172,44 @@ async def playlist_discovery_mix(request: Request):
                 lambda coro: spawn_task(
                     coro, name='stream-prefetch-discovery'
                 ),
+                resolve=resolve,
             )
     except LookupError as exc:
         raise HTTPException(409, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(502, str(exc)) from exc
     return {'tracks': tracks}
+
+
+def discovery_recording(owner, vid):
+    # Only the radio can nominate a source on this account's behalf. Never
+    # return another owner's file path, tags, artwork or playlist membership.
+    cache, sources = state.mix_cache, state.download_sources
+    if not cache or not sources or not cache.suggested_to(owner, vid):
+        return None
+    file = sources.files_for_sources([vid]).get(vid)
+    if not file:
+        return None
+    ctx = library_context()
+    path = resolve_library_file(file, ctx)
+    if not path or not path.is_file():
+        return None
+    rules = hidden_rules()
+    if rules and any(
+        row.get('file') == file and rules.hides(row)
+        for row in listing_for_request(ctx)
+    ):
+        return None
+    record = sources.get(file) or {}
+    signature = record.get('signature')
+    if record.get('source') != vid or not signature:
+        return None
+    actual = download_sources.audio_signature(path)
+    return (
+        path
+        if actual and download_sources.same_audio(signature, actual)
+        else None
+    )
 
 
 def _discovery_destination(name, request):
@@ -8179,6 +8253,7 @@ async def _discovery_audio(payload, folder, request, ctx):
         try:
             source = await state.stream_cache.get(
                 vid,
+                owner=request_user_id(request),
                 cookies_file=stream.resolve_cookies_file(state.cookies_store),
                 max_seconds=_max_track_duration_seconds(),
             )
@@ -10243,6 +10318,12 @@ async def update_settings_endpoint(
     previous = json.loads(before)
     if isinstance(payload, dict):
         # Validated up front so a rejected save changes nothing.
+        if 'download_limit_kib_s' in payload:
+            rate = payload['download_limit_kib_s']
+            if type(rate) is not int or not 0 <= rate <= 2**31 - 1:
+                raise HTTPException(
+                    400, 'Enter a nonnegative whole number of KiB/s'
+                )
         pending = {**state.settings, **payload}
         slskd_cfg = _effective_slskd_settings(pending)
         navidrome_cfg = _effective_navidrome_settings(pending)
@@ -10428,6 +10509,10 @@ async def update_settings_endpoint(
                 state.downloader.max_track_duration_seconds = state.settings[
                     'max_track_duration_seconds'
                 ]
+        if 'download_limit_kib_s' in payload:
+            download_bandwidth.configure(
+                state.settings['download_limit_kib_s']
+            )
         if 'max_parallel_downloads' in payload:
             state.download_semaphore = asyncio.Semaphore(
                 state.settings['max_parallel_downloads']
@@ -11041,7 +11126,12 @@ async def stream_file_endpoint(
     cookies = stream.resolve_cookies_file(state.cookies_store)
     was_cached = await asyncio.to_thread(cache.cached_path, vid) is not None
     try:
-        path = await cache.get(vid, cookies_file=cookies, max_seconds=limit)
+        path = await cache.get(
+            vid,
+            cookies_file=cookies,
+            max_seconds=limit,
+            owner=request_user_id(request),
+        )
     except TrackTooLongError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except ValueError as exc:
@@ -11065,12 +11155,16 @@ async def _prefetch_stream_video(
     video_id: str,
     cookies_file: str,
     max_seconds: Optional[int] = None,
+    owner=None,
 ) -> None:
     """Cache one video's audio in the background (never raises)."""
 
     try:
         await cache.get(
-            video_id, cookies_file=cookies_file, max_seconds=max_seconds
+            video_id,
+            cookies_file=cookies_file,
+            max_seconds=max_seconds,
+            owner=owner,
         )
     except Exception:
         logger.debug('Stream prefetch failed for videoId={}', video_id)
@@ -11099,7 +11193,11 @@ async def stream_prefetch_endpoint(request: Request) -> dict[str, bool]:
     cookies = stream.resolve_cookies_file(state.cookies_store)
     spawn_task(
         _prefetch_stream_video(
-            cache, vid, cookies, _max_track_duration_seconds()
+            cache,
+            vid,
+            cookies,
+            _max_track_duration_seconds(),
+            request_user_id(request),
         ),
         name=f'stream-prefetch-{vid}',
     )

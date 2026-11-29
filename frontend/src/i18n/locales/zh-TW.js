@@ -1855,6 +1855,8 @@ export default {
     playlistCover: '儲存播放清單封面',
     playlistCoverHint:
       '將播放清單自己的封面寫在 .m3u 旁邊，讓媒體伺服器顯示封面，而不是通用圖示。',
+    downloadBandwidth: '伺服器下載速度',
+    downloadBandwidthHint: '所有帳號共用，包含手動匯入。0 表示不限速。',
     pacingGroup: '下載節奏',
     parallel: '同時下載數',
     parallelHint: '同時下載或同步的歌曲數量。',

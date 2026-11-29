@@ -1971,6 +1971,9 @@ export default {
     playlistCover: 'Lejátszási lista borítójának mentése',
     playlistCoverHint:
       'A lista saját borítóját a .m3u mellé írja, így a médiaszerverek azt mutatják egy általános ikon helyett.',
+    downloadBandwidth: 'A kiszolgáló letöltési sebessége',
+    downloadBandwidthHint:
+      'Közös korlát minden fiókhoz, a kézi importálást is beleértve. 0 = korlátlan.',
     pacingGroup: 'Ütemezés',
     parallel: 'Párhuzamos letöltések',
     parallelHint: 'Hány dal töltődik le vagy szinkronizálódik egyszerre.',

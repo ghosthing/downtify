@@ -47,7 +47,7 @@ class DiscoveryCache:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS settings
                     (id INTEGER PRIMARY KEY, tracks INTEGER, mib INTEGER);
-                INSERT OR IGNORE INTO settings VALUES (1,30,1024);
+                INSERT OR IGNORE INTO settings VALUES (1,10,1024);
                 CREATE TABLE IF NOT EXISTS pools
                     (owner INTEGER, name TEXT, fingerprint TEXT, token TEXT UNIQUE,
                      songs TEXT, PRIMARY KEY(owner,name));
@@ -61,6 +61,18 @@ class DiscoveryCache:
                      vid TEXT, PRIMARY KEY(token,vid));
                 CREATE INDEX IF NOT EXISTS members_video ON members(vid);
             """)
+            if db.execute('PRAGMA user_version').fetchone()[0] == 0:
+                if (
+                    db.execute('SELECT tracks FROM settings').fetchone()[0]
+                    == 30
+                ):
+                    db.execute('UPDATE settings SET tracks=10')
+                    for token, raw in db.execute(
+                        'SELECT token,songs FROM pools WHERE songs IS NOT NULL'
+                    ).fetchall():
+                        self._members(db, token, json.loads(raw)[:10])
+                    self._collect(db)
+                db.execute('PRAGMA user_version=1')
             known = dict(db.execute('SELECT filename,size FROM audio'))
             for path in directory.iterdir():
                 if path.name.startswith('.reading-') and path.is_dir():
@@ -244,7 +256,19 @@ class DiscoveryCache:
                 raise LookupError('Reopen the playlist to start a new mix')
             return None if row[0] is None else json.loads(row[0])
 
-    async def mix(self, owner, name, token, visit, lookup, fetch, spawn):
+    def suggested_to(self, owner, vid):
+        with self.db() as db:
+            return bool(
+                db.execute(
+                    'SELECT 1 FROM members JOIN pools USING(token) '
+                    'WHERE owner=? AND vid=? LIMIT 1',
+                    (owner, vid),
+                ).fetchone()
+            )
+
+    async def mix(
+        self, owner, name, token, visit, lookup, fetch, spawn, resolve=None
+    ):
         lock = self._radio.setdefault(token, asyncio.Lock())
         async with lock:
             songs = self._read(owner, name, token)
@@ -269,6 +293,9 @@ class DiscoveryCache:
                         'UPDATE pools SET songs=? WHERE token=?',
                         (json.dumps(songs), token),
                     )
+            if resolve and songs:
+                songs = await resolve(songs)
+                self._read(owner, name, token)
             with self.db() as db:
                 count = db.execute('SELECT tracks FROM settings').fetchone()[0]
                 selected = songs[:count]

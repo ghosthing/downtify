@@ -139,6 +139,7 @@ useLibrary().load()
 watch(
   () => auth.user.value?.id,
   (id) => {
+    player.useAccount(id)
     if (!id) return
     account.start()
     account.startPlaybackReports()

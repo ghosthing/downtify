@@ -338,6 +338,8 @@ def test_stream_file_endpoint_maps_overlong_cache_files(monkeypatch):
 
 
 class _FakeRequest:
+    scope = {}
+
     def __init__(self, payload):
         self._payload = payload
 

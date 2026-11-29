@@ -68,6 +68,7 @@ from mutagen.oggopus import OggOpus
 from mutagen.oggvorbis import OggVorbis
 
 from . import itunes
+from .bandwidth import downloads as download_bandwidth
 from .db.config import Dialect
 from .db.core import Connection, Database, as_database
 from .db.dialect import insert_returning_id
@@ -709,6 +710,7 @@ def download_episode(
         tmp = target.with_suffix(target.suffix + '.part')
         with open(tmp, 'wb') as fh:
             for chunk in resp.iter_bytes(_CHUNK_SIZE):
+                download_bandwidth.consume(len(chunk))
                 fh.write(chunk)
                 written += len(chunk)
                 if progress and total:

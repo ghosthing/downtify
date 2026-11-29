@@ -209,13 +209,14 @@ describe('streaming in the player queue', () => {
       setItem,
       removeItem: () => {},
     }
+    player.useAccount(7)
     player.playList([lib('A'), pending('B')])
     await vi.waitFor(() => {
       expect(player.playlist.value[1].url).toBe('https://stream.example/B')
     })
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(
-      setItem.mock.calls.some(([key]) => key === 'downtify-player-session')
+      setItem.mock.calls.some(([key]) => key === 'downtify-player-session:7')
     ).toBe(false)
   })
 })

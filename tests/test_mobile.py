@@ -866,6 +866,7 @@ def _paired_playlist_setup(client, app_dirs):
             'playlist-stranger',
         )
     }
+    api._note_download_owner('Roads.mp3', users['playlist-owner']['id'])
     headers = {}
     for name, user in users.items():
         _device, token = auth.create_device(name, user_id=user['id'])

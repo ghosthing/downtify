@@ -771,6 +771,30 @@
 
             <SettingGroup :title="t('settings.pacingGroup')">
               <SettingRow
+                :label="t('settings.downloadBandwidth')"
+                :description="t('settings.downloadBandwidthHint')"
+                stacked
+              >
+                <PresetPicker
+                  :model-value="s.download_limit_kib_s"
+                  :presets="[0, 256, 512, 1024, 5120]"
+                  :min="0"
+                  :max="2147483647"
+                  unit="KiB/s"
+                  :format="
+                    (v) => (v === 0 ? t('settings.unlimited') : v + ' KiB/s')
+                  "
+                  :custom-label="t('settings.custom')"
+                  @update:model-value="
+                    (v) =>
+                      (s.download_limit_kib_s = Math.max(
+                        0,
+                        Math.trunc(Number(v) || 0)
+                      ))
+                  "
+                />
+              </SettingRow>
+              <SettingRow
                 :label="t('downloadPolicy.budget')"
                 :description="t('downloadPolicy.budgetHelp')"
                 stacked

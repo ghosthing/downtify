@@ -18,7 +18,7 @@ import {
 
 const VOLUME_KEY = 'downtify-player-volume'
 const RATE_KEY = 'downtify-player-rate'
-const SESSION_KEY = 'downtify-player-session'
+let sessionKey = ''
 // Queues past this size aren't persisted across reloads (localStorage
 // quota); the player still works, it just starts empty next time.
 const MAX_PERSISTED_TRACKS = 2000
@@ -870,7 +870,7 @@ watch(isPlaying, (playing) => {
 // ── Persist the session across reloads ───────────────────────────────
 function saveSession() {
   const store = storage()
-  if (!store) return
+  if (!store || !sessionKey) return
   // A stream's URL expires within hours: persisting it would restore a
   // dead track, so a queue holding one is never saved at all.
   if (
@@ -879,12 +879,12 @@ function saveSession() {
     context.value?.discovery ||
     playlist.value.some((track) => track?.stream || track?.discovery)
   ) {
-    store.removeItem(SESSION_KEY)
+    store.removeItem(sessionKey)
     return
   }
   try {
     store.setItem(
-      SESSION_KEY,
+      sessionKey,
       JSON.stringify({
         tracks: playlist.value,
         index: currentIndex.value,
@@ -900,7 +900,7 @@ function saveSession() {
 }
 
 function restoreSession() {
-  const raw = storage()?.getItem(SESSION_KEY)
+  const raw = storage()?.getItem(sessionKey)
   if (!raw) return
   try {
     const saved = JSON.parse(raw)
@@ -919,12 +919,20 @@ function restoreSession() {
       a.src = track.url
     }
   } catch {
-    storage()?.removeItem(SESSION_KEY)
+    storage()?.removeItem(sessionKey)
   }
 }
 
+function useAccount(id) {
+  const next = id ? 'downtify-player-session:' + id : ''
+  if (next === sessionKey) return
+  if (sessionKey) saveSession()
+  stop()
+  sessionKey = next
+  if (sessionKey) restoreSession()
+}
+
 if (typeof window !== 'undefined' && typeof Audio !== 'undefined') {
-  restoreSession()
   watch([playlist, currentIndex, context, shuffle, repeatMode], saveSession)
   window.addEventListener('pagehide', saveSession)
   setInterval(() => {
@@ -967,6 +975,7 @@ export function usePlayer() {
     resolving,
     setPlaylist,
     playList,
+    useAccount,
     addDiscoveryTracks,
     endDiscovery,
     enqueue,
