@@ -426,6 +426,9 @@ export default {
     playlist: 'Playlist',
   },
   similar: {
+    playlistDiscovery: 'Mode découverte',
+    suggestion: 'Suggestion',
+    noPlaylistSuggestions: 'Aucune suggestion à ajouter.',
     title: 'Similaires',
     subtitle:
       'Des morceaux proches de celui que vous nommez, via YouTube Music.',

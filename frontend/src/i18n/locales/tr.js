@@ -414,6 +414,9 @@ export default {
     playlist: 'Çalma listesi',
   },
   similar: {
+    playlistDiscovery: 'Keşif modu',
+    suggestion: 'Öneri',
+    noPlaylistSuggestions: 'Eklenecek öneri yok.',
     title: 'Benzerler',
     subtitle: 'Adını verdiğiniz parçaya benzeyen şarkılar, YouTube Music ile.',
     artist: 'Sanatçı',

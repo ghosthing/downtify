@@ -424,6 +424,9 @@ export default {
     playlist: 'Playlist',
   },
   similar: {
+    playlistDiscovery: 'Entdeckungsmodus',
+    suggestion: 'Empfehlung',
+    noPlaylistSuggestions: 'Keine Empfehlungen zum Hinzufügen.',
     title: 'Ähnliche Musik',
     subtitle: 'Ähnliche Titel auf YouTube Music finden.',
     artist: 'Künstler',

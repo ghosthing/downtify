@@ -418,6 +418,9 @@ export default {
     playlist: 'Playlist',
   },
   similar: {
+    playlistDiscovery: 'Modo descoberta',
+    suggestion: 'Sugestão',
+    noPlaylistSuggestions: 'Nenhuma sugestão para adicionar.',
     title: 'Similares',
     subtitle: 'Faixas parecidas com uma que você indicar, via YouTube Music.',
     artist: 'Artista',

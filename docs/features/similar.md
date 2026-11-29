@@ -16,6 +16,12 @@ You don't have to type, either: every track row in the app carries a **Similar**
 - **Download** — every row already carries its video and downloads straight away: Downtify queues the match through the same [matching pipeline](../how-it-works.md) every other download uses. From then on the row shows that download's progress, and a check once the song is in your library.
 - **Endless list** — scrolling to the end loads the next page from the last track's own mix, and playback past the last row keeps the queue growing the same way, without end.
 
+## Playlist discovery mix
+
+Select **Discovery mix** on a playlist to mix suggestions into the web player's queue. The current playlist track counts as the first original when you enable discovery during ordered playback. The earliest suggestion is the fourth item, after three originals. Each later suggestion also follows three originals. A late recommendation waits for the next eligible slot. If fewer than three originals remain, no suggestion is inserted.
+
+The player requests up to 30 candidates and starts warming the next suggested stream while the originals play. Turn discovery off to remove upcoming suggestions. The saved playlist keeps its original tracks.
+
 ## API
 
 See [`GET /api/similar/tracks`](../api-reference.md#get-apisimilartracks) in the API Reference.

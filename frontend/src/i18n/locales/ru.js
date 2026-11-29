@@ -457,6 +457,9 @@ export default {
     playlist: 'Плейлист',
   },
   similar: {
+    playlistDiscovery: 'Режим открытий',
+    suggestion: 'Рекомендация',
+    noPlaylistSuggestions: 'Нет рекомендаций для добавления.',
     title: 'Похожее',
     subtitle: 'Треки, похожие на названный вами, от YouTube Music.',
     artist: 'Артист',

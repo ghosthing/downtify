@@ -386,6 +386,9 @@ export default {
     playlist: '播放清單',
   },
   similar: {
+    playlistDiscovery: '探索模式',
+    suggestion: '推薦曲目',
+    noPlaylistSuggestions: '沒有可加入的推薦曲目。',
     title: '相似歌曲',
     subtitle: '從 YouTube Music 找出與指定歌曲風格相近的歌曲。',
     artist: '藝人',

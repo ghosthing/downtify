@@ -4,6 +4,7 @@
 import { ref, computed, watch } from 'vue'
 import { libraryOnly } from '/src/model/musicPolicy'
 
+import { discoveryQueue } from '/src/lib/playlistDiscovery'
 import { normalizeTrack } from '/src/lib/library'
 import { attachEqualizer, resumeEqualizer } from '/src/model/equalizer'
 import { resolveTrackUrl, warmServerCache } from '/src/model/streamResolve'
@@ -253,6 +254,37 @@ function insertTracks(files, position) {
   }
 }
 
+// Discovery only edits the pending queue. The current audio keeps playing.
+function addDiscoveryTracks(candidates, startIndex = currentIndex.value) {
+  const originals = playlist.value
+  const allowed = candidates.filter((t) => !libraryOnly.value || !t.stream)
+  const mixed = discoveryQueue(
+    originals,
+    allowed,
+    currentIndex.value,
+    startIndex
+  )
+  if (mixed.length === originals.length) return false
+  playlist.value = mixed
+  // Results arriving during the second original still get a head start.
+  const twoAhead = mixed[currentIndex.value + 2]
+  if (twoAhead?.discovery && twoAhead.stream && twoAhead.video_id) {
+    void warmServerCache(twoAhead.video_id)
+  }
+  prefetchedFor = -1
+  maybePrefetch()
+  return true
+}
+
+function endDiscovery() {
+  context.value = { ...context.value, discovery: false }
+  // Keep playback history and the current item. Only pending suggestions
+  // leave the queue, so even an in-flight stream keeps its index.
+  for (let i = playlist.value.length - 1; i > currentIndex.value; i--) {
+    if (playlist.value[i].discovery) removeAt(i)
+  }
+}
+
 /** Add to the end of the queue. */
 function enqueue(files) {
   insertTracks(files, playlist.value.length)
@@ -321,7 +353,7 @@ function refreshTracks(byFile) {
     const fresh = byFile.get(track.file)
     if (fresh && fresh !== track) {
       changed = true
-      return fresh
+      return track.discovery ? { ...fresh, discovery: true } : fresh
     }
     return track
   })
@@ -392,6 +424,17 @@ let prefetchedFor = -1
 function maybePrefetch() {
   if (currentIndex.value < 0 || prefetchedFor === currentIndex.value) return
   prefetchedFor = currentIndex.value
+  // Begin downloading each discovery track at the start of its block
+  // of three originals. The normal one-ahead prefetch still applies.
+  const later = playlist.value[currentIndex.value + 3]
+  if (
+    context.value?.discovery &&
+    later?.discovery &&
+    later.stream &&
+    later.video_id
+  ) {
+    void warmServerCache(later.video_id)
+  }
   prefetchTrackNormalization(playlist.value[nextIndex()])
   prefetchNext()
 }
@@ -661,6 +704,7 @@ function cycleRepeat() {
 }
 
 function setShuffle(v) {
+  if (v && context.value?.discovery) endDiscovery()
   shuffle.value = !!v
   if (shuffle.value) buildShuffleOrder()
 }
@@ -816,7 +860,8 @@ function saveSession() {
   if (
     !playlist.value.length ||
     playlist.value.length > MAX_PERSISTED_TRACKS ||
-    playlist.value.some((track) => track?.stream)
+    context.value?.discovery ||
+    playlist.value.some((track) => track?.stream || track?.discovery)
   ) {
     store.removeItem(SESSION_KEY)
     return
@@ -906,6 +951,8 @@ export function usePlayer() {
     resolving,
     setPlaylist,
     playList,
+    addDiscoveryTracks,
+    endDiscovery,
     enqueue,
     playNext,
     moveTrack,

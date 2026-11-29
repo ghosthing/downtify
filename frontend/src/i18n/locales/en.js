@@ -407,6 +407,9 @@ export default {
     playlist: 'Playlist',
   },
   similar: {
+    playlistDiscovery: 'Discovery mix',
+    suggestion: 'Suggestion',
+    noPlaylistSuggestions: 'No suggestions could be added.',
     title: 'Similar',
     subtitle: 'Tracks that sound like one you name, from YouTube Music.',
     artist: 'Artist',

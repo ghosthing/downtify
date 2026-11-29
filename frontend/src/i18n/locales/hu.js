@@ -415,6 +415,9 @@ export default {
     playlist: 'Lejátszási lista',
   },
   similar: {
+    playlistDiscovery: 'Felfedezés mód',
+    suggestion: 'Ajánlás',
+    noPlaylistSuggestions: 'Nincs hozzáadható ajánlás.',
     title: 'Hasonlók',
     subtitle: 'A megnevetthez hasonló zeneszámok, a YouTube Music alapján.',
     artist: 'Előadó',

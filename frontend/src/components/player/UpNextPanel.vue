@@ -38,6 +38,9 @@
             <span class="truncate text-sm font-semibold text-accent">{{
               current.title
             }}</span>
+            <span v-if="current.discovery" class="text-xs text-accent">
+              {{ t('similar.suggestion') }}
+            </span>
             <ExplicitBadge v-if="current.explicit" tone="onDark" />
           </p>
           <p class="truncate text-xs text-white/55">{{ current.artist }}</p>
@@ -77,6 +80,9 @@
                 <span class="truncate text-sm font-medium text-white">{{
                   item.track.title
                 }}</span>
+                <span v-if="item.track.discovery" class="text-xs text-accent">
+                  {{ t('similar.suggestion') }}
+                </span>
                 <ExplicitBadge v-if="item.track.explicit" tone="onDark" />
               </span>
               <span class="block truncate text-xs text-white/55">{{

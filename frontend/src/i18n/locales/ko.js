@@ -406,6 +406,9 @@ export default {
     playlist: '재생목록',
   },
   similar: {
+    playlistDiscovery: '음악 발견 모드',
+    suggestion: '추천곡',
+    noPlaylistSuggestions: '추가할 추천곡이 없습니다.',
     title: '유사 음악',
     subtitle:
       '입력한 곡과 비슷한 분위기의 트랙을 YouTube Music에서 찾아줍니다.',

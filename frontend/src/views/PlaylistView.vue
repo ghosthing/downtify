@@ -46,6 +46,15 @@
             @click="playlistActions.play(playlist, { shuffled: true })"
           />
           <UiButton
+            icon="wand"
+            :variant="discovering ? 'primary' : 'secondary'"
+            :aria-pressed="discovering"
+            :disabled="!discovering && playlist.tracks.length < 3"
+            @click="toggleDiscovery"
+          >
+            {{ t('similar.playlistDiscovery') }}
+          </UiButton>
+          <UiButton
             v-if="batch?.missing_count"
             variant="primary"
             icon="download"
@@ -437,6 +446,7 @@ import API from '/src/model/api'
 import { useAccount } from '/src/model/account'
 import { useProgressTracker } from '/src/model/download'
 import { useLibrary } from '/src/model/library'
+import { songToPlayerTrack } from '/src/model/songPlay'
 import { usePlayer } from '/src/model/player'
 import { usePlaylistActions } from '/src/model/playlistActions'
 import { useTrackActions } from '/src/model/trackActions'
@@ -782,8 +792,56 @@ const isThisPlaying = computed(
     player.context.value?.title === playlist.value?.title
 )
 
+const discovering = computed(
+  () =>
+    !!player.context.value?.discovery &&
+    player.context.value?.playlistName === playlist.value?.name
+)
+
+async function toggleDiscovery() {
+  if (discovering.value) {
+    player.endDiscovery()
+    return
+  }
+  const source = playlist.value
+  const originals = sortedTracks.value
+  if (originals.length < 3) return
+  const ctx = { ...playlistActions.contextFor(source), discovery: true }
+  // Enabling the mode during ordinary playback preserves the position
+  // when the queue still follows this playlist in order.
+  const sameQueue =
+    player.context.value?.playlistName === source.name &&
+    !player.shuffle.value &&
+    player.currentIndex.value >= 0 &&
+    originals.length === player.playlist.value.length &&
+    originals.every((t, i) => t.file === player.playlist.value[i].file)
+  if (sameQueue) player.context.value = ctx
+  else player.playList(originals, { context: ctx })
+  const session = player.context.value
+  const startIndex = Math.max(0, player.currentIndex.value)
+  const seed = originals[startIndex]
+  try {
+    const { data } = await API.getSimilarTracks(seed.artist, seed.title, 30)
+    if (player.context.value !== session) return
+    const candidates = (data.tracks || []).map((song) =>
+      songToPlayerTrack(song, library.findTrack)
+    )
+    if (
+      !player.shuffle.value &&
+      player.addDiscoveryTracks(candidates, startIndex)
+    )
+      return
+    ui.toast(t('similar.noPlaylistSuggestions'))
+  } catch (err) {
+    if (player.context.value !== session) return
+    ui.toast(err?.response?.data?.detail || t('similar.noPlaylistSuggestions'))
+  }
+  player.endDiscovery()
+}
+
 function togglePlay() {
-  if (isThisPlaying.value) player.pause()
+  if (discovering.value) player.toggle()
+  else if (isThisPlaying.value) player.pause()
   else playlistActions.play(playlist.value, { tracks: sortedTracks.value })
 }
 

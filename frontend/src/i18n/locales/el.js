@@ -426,6 +426,9 @@ export default {
     playlist: 'Λίστα αναπαραγωγής',
   },
   similar: {
+    playlistDiscovery: 'Λειτουργία ανακάλυψης',
+    suggestion: 'Πρόταση',
+    noPlaylistSuggestions: 'Δεν υπάρχουν προτάσεις για προσθήκη.',
     title: 'Παρόμοια',
     subtitle:
       'Κομμάτια που μοιάζουν με αυτό που θα ονομάσετε, μέσω YouTube Music.',

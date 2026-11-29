@@ -81,6 +81,38 @@ describe('streaming in the player queue', () => {
     player = mod.usePlayer()
   })
 
+  it('keeps the playing file while enabling and ending playlist discovery', () => {
+    const list = ['A', 'B', 'C', 'D', 'E', 'F'].map(lib)
+    player.playList(list, { context: { discovery: true } })
+    player.playAt(1)
+    const audio = audios.list[0]
+    audio.currentTime = 12
+    const plays = audio.play.mock.calls.length
+    expect(
+      player.addDiscoveryTracks([
+        { ...pending('X'), video_id: 'abcdefghijk' },
+        lib('Y'),
+      ])
+    ).toBe(true)
+    expect(player.playlist.value.map((t) => t.title)).toEqual([
+      'A',
+      'B',
+      'C',
+      'D',
+      'X',
+      'E',
+      'F',
+    ])
+    expect(warmServerCache).toHaveBeenCalledWith('abcdefghijk')
+    player.endDiscovery()
+    expect(player.playlist.value.map((t) => t.title)).toEqual(
+      list.map((t) => t.title)
+    )
+    expect(player.currentIndex.value).toBe(1)
+    expect(audio.currentTime).toBe(12)
+    expect(audio.play).toHaveBeenCalledTimes(plays)
+  })
+
   it('resolves an unstored track before playing it', async () => {
     player.playList([pending('B')])
     await vi.waitFor(() => {

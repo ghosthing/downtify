@@ -410,6 +410,9 @@ export default {
     playlist: 'Плейлист',
   },
   similar: {
+    playlistDiscovery: 'Режим за откриване',
+    suggestion: 'Предложение',
+    noPlaylistSuggestions: 'Няма предложения за добавяне.',
     title: 'Подобни',
     subtitle: 'Песни, подобни на посочената от вас, чрез YouTube Music.',
     artist: 'Изпълнител',

@@ -380,6 +380,9 @@ export default {
     playlist: '播放列表',
   },
   similar: {
+    playlistDiscovery: '发现模式',
+    suggestion: '推荐曲目',
+    noPlaylistSuggestions: '没有可添加的推荐曲目。',
     title: '相似歌曲',
     subtitle: '从 YouTube Music 查找与你指定歌曲相似的音乐。',
     artist: '艺人',
