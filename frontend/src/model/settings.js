@@ -65,7 +65,7 @@ const settings = ref({
   download_cover_art_artist_banner: false,
   sync_navidrome: true,
   allow_playlist_sharing: true,
-  per_user_library: false,
+  per_user_library: true,
   discover_navidrome_plays: false,
   navidrome: {
     enabled: false,
@@ -93,6 +93,7 @@ const settings = ref({
   cache_cover_art: false,
   organize_by_album: true,
   max_parallel_downloads: 3,
+  download_limit_kib_s: 0,
   download_delay_seconds: 0,
   max_track_duration_seconds: 600,
   external_sync_delay_seconds: 0,

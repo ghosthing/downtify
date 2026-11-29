@@ -272,8 +272,12 @@ def create_manual_playlist(
     owners: Any = None,
     user_id: int = 0,
     shares: Any = None,
+    *,
+    files: Optional[list[str]] = None,
 ) -> dict[str, Any]:
-    return _create_playlist(ctx, name, [], owners, user_id, shares)
+    return _create_playlist(
+        ctx, name, list(files or []), owners, user_id, shares
+    )
 
 
 @_serialized

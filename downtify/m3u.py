@@ -12,7 +12,9 @@ from __future__ import annotations
 import contextlib
 import os
 import re
+import threading
 import uuid
+from functools import wraps
 from pathlib import Path
 from typing import Iterable, Optional, Sequence
 
@@ -34,6 +36,19 @@ _PLAYLIST_NAME_INVALID = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 #: Marks an M3U the user built in the Library, so it can be edited
 #: without touching downloaded Spotify/YouTube playlists.
 MANUAL_M3U_MARKER = '#EXTDOWNTIFY:manual'
+
+
+_DISCOVERY_MARKER = '#EXTDOWNTIFY:keep '
+_edit_lock = threading.RLock()
+
+
+def _locked_edit(fn):
+    @wraps(fn)
+    def run(*args, **kwargs):
+        with _edit_lock:
+            return fn(*args, **kwargs)
+
+    return run
 
 
 def read_m3u_text(m3u_path: Path) -> Optional[str]:
@@ -302,6 +317,7 @@ def read_m3u_entries(
     return entries
 
 
+@_locked_edit
 def remove_m3u_tracks(
     m3u_path: Path,
     stored_paths: Iterable[str],
@@ -337,7 +353,9 @@ def remove_m3u_tracks(
         found = resolve(line)
         if found is not None and found[0] in drop:
             kept.extend(
-                p for p in pending if not p.strip().startswith('#EXTINF')
+                p
+                for p in pending
+                if not p.strip().startswith(('#EXTINF', _DISCOVERY_MARKER))
             )
             removed += 1
         else:
@@ -351,6 +369,7 @@ def remove_m3u_tracks(
     return removed
 
 
+@_locked_edit
 def insert_m3u_track(
     m3u_path: Path,
     stored_path: str,
@@ -394,6 +413,49 @@ def insert_m3u_track(
     write_playlist_text(m3u_path, '\n'.join(lines) + '\n')
     forget_cached_playlists()
     return True
+
+
+@_locked_edit
+def keep_discovery_track(path, full_path):
+    """Append a user-picked song to a downloaded M3U without rebuilding it."""
+    text = read_m3u_text(path)
+    if text is None:
+        raise OSError('Playlist is unreadable')
+    rel = os.path.relpath(full_path, path.parent)
+    if any(c in rel for c in ('\n', '\r')) or rel.startswith('#'):
+        raise ValueError('Unsupported playlist file name')
+    if rel in text.splitlines():
+        return
+    lines = [*text.splitlines(), _DISCOVERY_MARKER + rel, rel]
+    write_playlist_text(path, '\n'.join(lines) + '\n')
+    forget_cached_playlists()
+
+
+def _keep_discovery_entries(
+    path, content, download_dir, slskd_dir, extra_dirs
+):
+    # Batch and monitor updates replace imported playlists from the source.
+    # Carry forward only pinned rows that still exist in the old playlist.
+    old = read_m3u_text(path) if path.is_file() else ''
+    if not old or _DISCOVERY_MARKER not in old:
+        return content, 0
+    lines = old.splitlines()
+    previous = set(lines)
+    incoming = set(content.splitlines())
+    resolve = _line_resolver(path, download_dir, slskd_dir, extra_dirs)
+    added = 0
+    for marker in dict.fromkeys(
+        line for line in lines if line.startswith(_DISCOVERY_MARKER)
+    ):
+        rel = marker[len(_DISCOVERY_MARKER) :]
+        found = resolve(rel) if rel in previous else None
+        if not found or not found[1].is_file():
+            continue
+        content += marker + '\n'
+        if rel not in incoming:
+            content += rel + '\n'
+            added += 1
+    return content, added
 
 
 def _stored_library_path(
@@ -465,6 +527,7 @@ def write_playlist_text(target: Path, content: str) -> None:
         raise
 
 
+@_locked_edit
 def write_m3u(
     download_dir: Path,
     playlist_name: str,
@@ -507,6 +570,11 @@ def write_m3u(
         if lines[:1] == ['#EXTM3U'] and MANUAL_M3U_MARKER not in lines[:4]:
             lines.insert(1, MANUAL_M3U_MARKER)
             content = '\n'.join(lines) + '\n'
+    if not manual:
+        content, extra = _keep_discovery_entries(
+            target, content, download_dir, slskd_dir, extra_dirs
+        )
+        kept += extra
     if kept == 0 and not allow_empty:
         logger.warning(
             'Refusing to write empty M3U for playlist {!r}', playlist_name

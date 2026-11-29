@@ -45,6 +45,7 @@ from . import lyrics as lyrics_mod
 from . import spotify as spotify_mod
 from .album_artist import VARIOUS_ARTISTS, filing_artist
 from .audio_formats import avoided, normalize_formats
+from .bandwidth import downloads as download_bandwidth
 from .content_advisory import (
     ADVISORY_EXPLICIT,
     ADVISORY_TAG,
@@ -1709,6 +1710,7 @@ class Downloader:
             'noplaylist': True,
             'nocheckcertificate': True,
             'overwrites': True,
+            'hls_prefer_native': True,
             'progress_hooks': [hook],
             # Resilience against flaky DNS/network in containers.
             # googlevideo.com CDN hosts are short-lived shards and a single
@@ -1821,6 +1823,7 @@ class Downloader:
                     ydl, extract_format, extract_bitrate
                 )
                 ydl.add_post_processor(extraction, when='post_process')
+                download_bandwidth.attach(ydl)
                 ydl.download([url])
         except Exception as exc:
             if soundcloud is not None and _is_missing_format_error(exc):

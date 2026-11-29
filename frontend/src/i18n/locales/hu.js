@@ -415,6 +415,25 @@ export default {
     playlist: 'Lejátszási lista',
   },
   similar: {
+    personalSize: 'Saját gyorsítótár mérete',
+    quotaHint: 'A 0 kikapcsolja az előtöltést. Fiókonkénti maximum: {max} MiB.',
+    fileLimit:
+      'Gyorsítótárazott fájlok maximuma az összes listámon (0 = korlátlan)',
+    clearMine: 'Saját gyorsítótár ürítése',
+    serverCache: 'A kiszolgáló gyorsítótára',
+    serverCeiling: 'Maximális MiB fiókonként',
+    clearAll: 'Minden gyorsítótár ürítése',
+    clearAllHint:
+      'Minden fiók gyorsítótára törlődik, a listán kívüli fájlokkal együtt. A mentett zenék megmaradnak.',
+    prefetchCount: 'Előre betöltött ajánlások listánként (1–50)',
+    cacheLimit: 'Gyorsítótár maximális mérete',
+    cacheUsed: 'Foglalt terület',
+    clearCache: 'Ajánlások gyorsítótárának ürítése',
+    addToNamed: 'Hozzáadás ehhez: {name}',
+    addToOther: 'Hozzáadás másik listához…',
+    playlistDiscovery: 'Felfedezés mód',
+    suggestion: 'Ajánlás',
+    noPlaylistSuggestions: 'Nincs hozzáadható ajánlás.',
     title: 'Hasonlók',
     subtitle: 'A megnevetthez hasonló zeneszámok, a YouTube Music alapján.',
     artist: 'Előadó',
@@ -1962,6 +1981,9 @@ export default {
     playlistCover: 'Lejátszási lista borítójának mentése',
     playlistCoverHint:
       'A lista saját borítóját a .m3u mellé írja, így a médiaszerverek azt mutatják egy általános ikon helyett.',
+    downloadBandwidth: 'A kiszolgáló letöltési sebessége',
+    downloadBandwidthHint:
+      'Közös korlát minden fiókhoz, a kézi importálást is beleértve. 0 = korlátlan.',
     pacingGroup: 'Ütemezés',
     parallel: 'Párhuzamos letöltések',
     parallelHint: 'Hány dal töltődik le vagy szinkronizálódik egyszerre.',

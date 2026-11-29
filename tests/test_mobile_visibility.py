@@ -191,6 +191,8 @@ def test_hidden_track_http_visibility_and_playlist_results(  # noqa: PLR0914
     auth = api.state.auth
     owner = auth.users.create('hidden-owner', 'correct horse battery')
     editor = auth.users.create('hidden-editor', 'correct horse battery')
+    for file in ('Hidden.mp3', 'Visible.mp3'):
+        api._note_download_owner(file, owner['id'])
     _owner_device, owner_token = auth.create_device(
         'owner-phone', user_id=owner['id']
     )

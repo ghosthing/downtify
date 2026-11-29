@@ -164,6 +164,8 @@
             </SettingGroup>
           </template>
 
+          <DiscoveryCacheSettings v-else-if="section === 'discovery-cache'" />
+
           <!-- Audio sources -->
           <template v-else-if="section === 'sources'">
             <SettingGroup
@@ -768,6 +770,30 @@
             </SettingGroup>
 
             <SettingGroup :title="t('settings.pacingGroup')">
+              <SettingRow
+                :label="t('settings.downloadBandwidth')"
+                :description="t('settings.downloadBandwidthHint')"
+                stacked
+              >
+                <PresetPicker
+                  :model-value="s.download_limit_kib_s"
+                  :presets="[0, 256, 512, 1024, 5120]"
+                  :min="0"
+                  :max="2147483647"
+                  unit="KiB/s"
+                  :format="
+                    (v) => (v === 0 ? t('settings.unlimited') : v + ' KiB/s')
+                  "
+                  :custom-label="t('settings.custom')"
+                  @update:model-value="
+                    (v) =>
+                      (s.download_limit_kib_s = Math.max(
+                        0,
+                        Math.trunc(Number(v) || 0)
+                      ))
+                  "
+                />
+              </SettingRow>
               <SettingRow
                 :label="t('downloadPolicy.budget')"
                 :description="t('downloadPolicy.budgetHelp')"
@@ -1400,6 +1426,7 @@ import ConnectionTest from '/src/components/settings/ConnectionTest.vue'
 import PathSuggestInput from '/src/components/settings/PathSuggestInput.vue'
 import PresetPicker from '/src/components/settings/PresetPicker.vue'
 import AccountSettings from '/src/components/settings/AccountSettings.vue'
+import DiscoveryCacheSettings from '/src/components/settings/DiscoveryCacheSettings.vue'
 import NormalizationSettings from '/src/components/settings/NormalizationSettings.vue'
 import NavidromeRatings from '/src/components/settings/NavidromeRatings.vue'
 import ServerPortSetting from '/src/components/settings/ServerPortSetting.vue'
@@ -1585,6 +1612,11 @@ const sections = computed(() =>
     auth.user.value?.role,
     [
       { id: 'general', icon: 'sliders', label: t('settings.general') },
+      {
+        id: 'discovery-cache',
+        icon: 'wand',
+        label: t('similar.playlistDiscovery'),
+      },
       {
         id: 'sources',
         icon: 'download',

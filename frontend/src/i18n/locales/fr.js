@@ -426,6 +426,25 @@ export default {
     playlist: 'Playlist',
   },
   similar: {
+    personalSize: 'Taille de mon cache',
+    quotaHint: '0 désactive le préchargement. Maximum par compte : {max} Mio.',
+    fileLimit:
+      'Nombre maximal de fichiers en cache pour toutes mes playlists (0 = illimité)',
+    clearMine: 'Vider mon cache',
+    serverCache: 'Cache du serveur',
+    serverCeiling: 'Plafond en Mio par compte',
+    clearAll: 'Vider tous les caches',
+    clearAllHint:
+      'Cette action vide le cache Discovery de tous les comptes, y compris les fichiers non listés. Les morceaux enregistrés dans la bibliothèque sont conservés.',
+    prefetchCount: 'Suggestions à précharger par playlist (1 à 50)',
+    cacheLimit: 'Taille maximale du cache',
+    cacheUsed: 'Espace utilisé',
+    clearCache: 'Vider le cache découverte',
+    addToNamed: 'Ajouter à {name}',
+    addToOther: 'Ajouter à une autre playlist…',
+    playlistDiscovery: 'Mode découverte',
+    suggestion: 'Suggestion',
+    noPlaylistSuggestions: 'Aucune suggestion à ajouter.',
     title: 'Similaires',
     subtitle:
       'Des morceaux proches de celui que vous nommez, via YouTube Music.',
@@ -2000,6 +2019,9 @@ export default {
     playlistCover: 'Enregistrer la pochette de la playlist',
     playlistCoverHint:
       'Écrit la pochette de la playlist à côté de son .m3u, pour que les serveurs multimédias l’affichent au lieu d’une icône générique.',
+    downloadBandwidth: 'Vitesse de téléchargement du serveur',
+    downloadBandwidthHint:
+      'Plafond partagé entre tous les comptes, imports manuels compris. 0 = illimité.',
     pacingGroup: 'Cadence',
     parallel: 'Téléchargements simultanés',
     parallelHint: 'Nombre de titres téléchargés ou synchronisés en même temps.',

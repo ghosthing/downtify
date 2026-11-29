@@ -144,5 +144,12 @@ def test_the_shared_library_is_unchanged_with_the_setting_off(
     assert len(_files(_request(ANA))) == len(ENTRIES)
 
 
-def test_the_library_is_shared_by_default():
-    assert api.DEFAULT_SETTINGS['per_user_library'] is False
+def test_each_account_gets_its_own_library_by_default(tmp_path):
+    assert api.DEFAULT_SETTINGS['per_user_library'] is True
+    path = tmp_path / 'settings.json'
+    path.write_text('{"per_user_library": false}')
+    assert api._load_settings(path)['per_user_library'] is True
+    path.write_text('{"per_user_library": false, "download_limit_kib_s": 512}')
+    settings = api._load_settings(path)
+    assert settings['per_user_library'] is False
+    assert settings['download_limit_kib_s'] == 512

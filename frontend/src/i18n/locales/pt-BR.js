@@ -418,6 +418,25 @@ export default {
     playlist: 'Playlist',
   },
   similar: {
+    personalSize: 'Tamanho do meu cache',
+    quotaHint: '0 desativa o pré-carregamento. Máximo por conta: {max} MiB.',
+    fileLimit:
+      'Máximo de arquivos em cache nas minhas playlists (0 = ilimitado)',
+    clearMine: 'Limpar meu cache',
+    serverCache: 'Cache do servidor',
+    serverCeiling: 'Máximo de MiB por conta',
+    clearAll: 'Limpar todos os caches',
+    clearAllHint:
+      'Remove até arquivos de cache não listados de todas as contas. A música salva é mantida.',
+    prefetchCount: 'Sugestões para pré-carregar por playlist (1–50)',
+    cacheLimit: 'Tamanho máximo do cache',
+    cacheUsed: 'Espaço usado',
+    clearCache: 'Limpar cache de descoberta',
+    addToNamed: 'Adicionar a {name}',
+    addToOther: 'Adicionar a outra playlist…',
+    playlistDiscovery: 'Modo descoberta',
+    suggestion: 'Sugestão',
+    noPlaylistSuggestions: 'Nenhuma sugestão para adicionar.',
     title: 'Similares',
     subtitle: 'Faixas parecidas com uma que você indicar, via YouTube Music.',
     artist: 'Artista',
@@ -1963,6 +1982,9 @@ export default {
     playlistCover: 'Salvar a capa da playlist',
     playlistCoverHint:
       'Grava a capa da própria playlist ao lado do .m3u, para os servidores de mídia mostrarem ela no lugar de um ícone genérico.',
+    downloadBandwidth: 'Velocidade de download do servidor',
+    downloadBandwidthHint:
+      'Compartilhada por todas as contas, inclusive nas importações manuais. 0 = sem limite.',
     pacingGroup: 'Ritmo',
     parallel: 'Downloads simultâneos',
     parallelHint:

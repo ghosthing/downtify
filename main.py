@@ -522,6 +522,9 @@ def _open_library_stores(monitor_db_path: Path | Database) -> None:
     api.state.library_sync = LibrarySync(library_db)
     api.state.transcoder = transcoder_from_env(DATABASE_DIR)
     api.state.stream_cache = stream_cache_from_env(DATABASE_DIR)
+    api.state.mix_cache = api.DiscoveryCache(DATABASE_DIR / 'discovery_cache')
+    api.state.stream_cache.library_recording = api.discovery_recording
+    api.state.stream_cache.discovery_lookup = api.state.mix_cache.cached
     api.state.cover_thumbs = CoverThumbs(DATABASE_DIR / 'cover_thumbs')
     api.state.discover = DiscoverStore(library_db)
     api.state.cover_cache = CoverArtCache(DATABASE_DIR / 'cover_cache')
@@ -657,6 +660,9 @@ def build_app() -> FastAPI:
     async def lifespan(app: FastAPI):
         loop = asyncio.get_running_loop()
         start_catalog_worker()
+        api.download_bandwidth.configure(
+            api.state.settings.get('download_limit_kib_s', 0)
+        )
         api.state.loop = loop
         api.state.download_semaphore = asyncio.Semaphore(
             api._clamp_parallel_downloads(

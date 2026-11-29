@@ -38,10 +38,17 @@
             <span class="truncate text-sm font-semibold text-accent">{{
               current.title
             }}</span>
+            <span v-if="current.discovery" class="text-xs text-accent">
+              {{ t('similar.suggestion') }}
+            </span>
             <ExplicitBadge v-if="current.explicit" tone="onDark" />
           </p>
           <p class="truncate text-xs text-white/55">{{ current.artist }}</p>
         </div>
+        <DiscoverySaveButton
+          :track="current"
+          @choose="(song, mode) => picker.choose(song, mode)"
+        />
         <EqBars :size="12" :playing="player.isPlaying.value" />
       </div>
 
@@ -77,6 +84,9 @@
                 <span class="truncate text-sm font-medium text-white">{{
                   item.track.title
                 }}</span>
+                <span v-if="item.track.discovery" class="text-xs text-accent">
+                  {{ t('similar.suggestion') }}
+                </span>
                 <ExplicitBadge v-if="item.track.explicit" tone="onDark" />
               </span>
               <span class="block truncate text-xs text-white/55">{{
@@ -84,6 +94,10 @@
               }}</span>
             </span>
           </button>
+          <DiscoverySaveButton
+            :track="item.track"
+            @choose="(song, mode) => picker.choose(song, mode)"
+          />
           <span class="tabular text-xs text-white/45 group-hover:hidden">
             {{ item.track.duration ? formatDuration(item.track.duration) : '' }}
           </span>
@@ -111,6 +125,7 @@
         {{ t('player.queueEnds') }}
       </p>
     </div>
+    <DiscoveryPlaylistPicker ref="picker" />
   </div>
 </template>
 
@@ -118,12 +133,15 @@
 import { computed, ref } from 'vue'
 import AppIcon from '../ui/AppIcon.vue'
 import CoverArt from '../ui/CoverArt.vue'
+import DiscoveryPlaylistPicker from './DiscoveryPlaylistPicker.vue'
+import DiscoverySaveButton from './DiscoverySaveButton.vue'
 import EqBars from '../ui/EqBars.vue'
 import ExplicitBadge from '../ui/ExplicitBadge.vue'
 import { usePlayer } from '/src/model/player'
 import { formatDuration, splitLength } from '/src/lib/format'
 import { useI18n } from '/src/i18n'
 
+const picker = ref(null)
 const player = usePlayer()
 const { t } = useI18n()
 const dragOver = ref(-1)

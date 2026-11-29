@@ -4,6 +4,7 @@
 import { ref, computed, watch } from 'vue'
 import { libraryOnly } from '/src/model/musicPolicy'
 
+import { discoveryQueue } from '/src/lib/playlistDiscovery'
 import { normalizeTrack } from '/src/lib/library'
 import { attachEqualizer, resumeEqualizer } from '/src/model/equalizer'
 import { resolveTrackUrl, warmServerCache } from '/src/model/streamResolve'
@@ -17,7 +18,7 @@ import {
 
 const VOLUME_KEY = 'downtify-player-volume'
 const RATE_KEY = 'downtify-player-rate'
-const SESSION_KEY = 'downtify-player-session'
+let sessionKey = ''
 // Queues past this size aren't persisted across reloads (localStorage
 // quota); the player still works, it just starts empty next time.
 const MAX_PERSISTED_TRACKS = 2000
@@ -253,6 +254,46 @@ function insertTracks(files, position) {
   }
 }
 
+// Discovery only edits the pending queue. The current audio keeps playing.
+function addDiscoveryTracks(candidates, startIndex = currentIndex.value) {
+  const originals = playlist.value
+  const allowed = candidates.filter((t) => !libraryOnly.value || !t.stream)
+  const mixed = discoveryQueue(
+    originals,
+    allowed.map((track) => ({
+      ...track,
+      discoverySave: {
+        name: context.value?.playlistName,
+        saved: [],
+        busy: false,
+        file: '',
+      },
+    })),
+    currentIndex.value,
+    startIndex
+  )
+  if (mixed.length === originals.length) return false
+  playlist.value = mixed
+  prefetchedFor = -1
+  maybePrefetch()
+  return true
+}
+
+function endDiscovery() {
+  context.value = { ...context.value, discovery: false }
+  // Keep playback history and the current item. Only pending suggestions
+  // leave the queue, so even an in-flight stream keeps its index.
+  for (let i = playlist.value.length - 1; i > currentIndex.value; i--) {
+    if (
+      playlist.value[i].discovery &&
+      !playlist.value[i].discoverySave?.saved.includes(
+        context.value?.playlistName
+      )
+    )
+      removeAt(i)
+  }
+}
+
 /** Add to the end of the queue. */
 function enqueue(files) {
   insertTracks(files, playlist.value.length)
@@ -321,7 +362,9 @@ function refreshTracks(byFile) {
     const fresh = byFile.get(track.file)
     if (fresh && fresh !== track) {
       changed = true
-      return fresh
+      return track.discovery
+        ? { ...fresh, discovery: true, discoverySave: track.discoverySave }
+        : fresh
     }
     return track
   })
@@ -461,9 +504,8 @@ function prefetchNext() {
       if (playlist.value === list && playlist.value[upcoming] === track) {
         playlist.value[upcoming] = { ...track, url }
       }
-      // Warm the server download too, so the file (not just its URL)
-      // already waits when the turn comes.
-      warmServerCache(videoId)
+      // The server schedules discovery preloads within the listener’s quotas.
+      if (!track.discovery) warmServerCache(videoId)
     },
     () => {
       // Silent: advancing into it resolves again, with an error then.
@@ -661,6 +703,7 @@ function cycleRepeat() {
 }
 
 function setShuffle(v) {
+  if (v && context.value?.discovery) endDiscovery()
   shuffle.value = !!v
   if (shuffle.value) buildShuffleOrder()
 }
@@ -810,20 +853,21 @@ watch(isPlaying, (playing) => {
 // ── Persist the session across reloads ───────────────────────────────
 function saveSession() {
   const store = storage()
-  if (!store) return
+  if (!store || !sessionKey) return
   // A stream's URL expires within hours: persisting it would restore a
   // dead track, so a queue holding one is never saved at all.
   if (
     !playlist.value.length ||
     playlist.value.length > MAX_PERSISTED_TRACKS ||
-    playlist.value.some((track) => track?.stream)
+    context.value?.discovery ||
+    playlist.value.some((track) => track?.stream || track?.discovery)
   ) {
-    store.removeItem(SESSION_KEY)
+    store.removeItem(sessionKey)
     return
   }
   try {
     store.setItem(
-      SESSION_KEY,
+      sessionKey,
       JSON.stringify({
         tracks: playlist.value,
         index: currentIndex.value,
@@ -839,7 +883,7 @@ function saveSession() {
 }
 
 function restoreSession() {
-  const raw = storage()?.getItem(SESSION_KEY)
+  const raw = storage()?.getItem(sessionKey)
   if (!raw) return
   try {
     const saved = JSON.parse(raw)
@@ -858,12 +902,20 @@ function restoreSession() {
       a.src = track.url
     }
   } catch {
-    storage()?.removeItem(SESSION_KEY)
+    storage()?.removeItem(sessionKey)
   }
 }
 
+function useAccount(id) {
+  const next = id ? 'downtify-player-session:' + id : ''
+  if (next === sessionKey) return
+  if (sessionKey) saveSession()
+  stop()
+  sessionKey = next
+  if (sessionKey) restoreSession()
+}
+
 if (typeof window !== 'undefined' && typeof Audio !== 'undefined') {
-  restoreSession()
   watch([playlist, currentIndex, context, shuffle, repeatMode], saveSession)
   window.addEventListener('pagehide', saveSession)
   setInterval(() => {
@@ -906,6 +958,9 @@ export function usePlayer() {
     resolving,
     setPlaylist,
     playList,
+    useAccount,
+    addDiscoveryTracks,
+    endDiscovery,
     enqueue,
     playNext,
     moveTrack,

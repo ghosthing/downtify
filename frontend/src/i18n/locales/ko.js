@@ -406,6 +406,24 @@ export default {
     playlist: '재생목록',
   },
   similar: {
+    personalSize: '내 캐시 크기',
+    quotaHint: '0이면 미리 받기를 끕니다. 계정당 최대 {max} MiB입니다.',
+    fileLimit: '내 재생목록 전체의 최대 캐시 파일 수 (0 = 무제한)',
+    clearMine: '내 캐시 비우기',
+    serverCache: '서버 캐시',
+    serverCeiling: '계정당 최대 MiB',
+    clearAll: '모든 사용자 캐시 비우기',
+    clearAllHint:
+      '목록에 없는 파일까지 모든 계정의 캐시를 지웁니다. 보관함에 저장한 음악은 유지됩니다.',
+    prefetchCount: '재생목록당 미리 받을 추천곡 (1~50)',
+    cacheLimit: '최대 캐시 크기',
+    cacheUsed: '사용 중인 공간',
+    clearCache: '추천 캐시 비우기',
+    addToNamed: '{name}에 추가',
+    addToOther: '다른 재생목록에 추가…',
+    playlistDiscovery: '음악 발견 모드',
+    suggestion: '추천곡',
+    noPlaylistSuggestions: '추가할 추천곡이 없습니다.',
     title: '유사 음악',
     subtitle:
       '입력한 곡과 비슷한 분위기의 트랙을 YouTube Music에서 찾아줍니다.',
@@ -1939,6 +1957,9 @@ export default {
     playlistCover: '재생목록 커버 아트 저장',
     playlistCoverHint:
       '.m3u 파일 옆에 재생목록 커버 이미지를 함께 저장하여 미디어 서버에서 기본 아이콘 대신 커버가 표시되도록 합니다.',
+    downloadBandwidth: '서버 다운로드 속도',
+    downloadBandwidthHint:
+      '수동 가져오기를 포함해 모든 계정이 공유합니다. 0 = 무제한.',
     pacingGroup: '다운로드 속도 조절',
     parallel: '동시 다운로드 수',
     parallelHint: '동시에 다운로드하거나 동기화할 곡의 수입니다.',

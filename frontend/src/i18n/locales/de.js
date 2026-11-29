@@ -424,6 +424,24 @@ export default {
     playlist: 'Playlist',
   },
   similar: {
+    personalSize: 'Mein Cache-Speicher',
+    quotaHint: '0 deaktiviert das Vorladen. Maximum pro Konto: {max} MiB.',
+    fileLimit: 'Maximale Dateianzahl für alle meine Playlists (0 = unbegrenzt)',
+    clearMine: 'Meinen Cache leeren',
+    serverCache: 'Server-Cache',
+    serverCeiling: 'Maximale MiB pro Konto',
+    clearAll: 'Alle Caches leeren',
+    clearAllHint:
+      'Löscht auch nicht gelistete Cache-Dateien aller Konten. Gespeicherte Musik bleibt erhalten.',
+    prefetchCount: 'Vorab geladene Empfehlungen pro Playlist (1–50)',
+    cacheLimit: 'Maximale Cachegröße',
+    cacheUsed: 'Belegter Speicher',
+    clearCache: 'Entdeckungscache leeren',
+    addToNamed: 'Zu {name} hinzufügen',
+    addToOther: 'Zu anderer Playlist hinzufügen…',
+    playlistDiscovery: 'Entdeckungsmodus',
+    suggestion: 'Empfehlung',
+    noPlaylistSuggestions: 'Keine Empfehlungen zum Hinzufügen.',
     title: 'Ähnliche Musik',
     subtitle: 'Ähnliche Titel auf YouTube Music finden.',
     artist: 'Künstler',
@@ -2006,6 +2024,9 @@ export default {
     playlistCover: 'Playlist-Cover speichern',
     playlistCoverHint:
       'Speichere das Cover der Playlist neben der .m3u-Datei, damit Medienserver es statt eines Standardsymbols anzeigen.',
+    downloadBandwidth: 'Downloadrate des Servers',
+    downloadBandwidthHint:
+      'Gemeinsam für alle Konten, auch für manuelle Importe. 0 = unbegrenzt.',
     pacingGroup: 'Drosselung',
     parallel: 'Parallele Downloads',
     parallelHint:

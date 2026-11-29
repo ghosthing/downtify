@@ -24,6 +24,9 @@ import asyncio
 import contextlib
 import os
 import re
+import shutil
+import subprocess
+import tempfile
 import time
 from pathlib import Path
 from typing import Any, Optional
@@ -32,6 +35,7 @@ import yt_dlp
 from loguru import logger
 from mutagen import File as _mutagen_file
 
+from .bandwidth import downloads as download_bandwidth
 from .cookies import private_cookiefile
 from .downloader import (
     MAX_TRACK_DURATION_SECONDS,
@@ -234,6 +238,9 @@ class StreamCache:
         self._semaphore = asyncio.Semaphore(max(1, int(max_concurrent)))
         self._jobs: dict[str, _StreamJob] = {}
         self.running = 0
+        self.discovery_lookup = None
+        self.library_recording = None
+        self._discovery_jobs = {}
 
     def cached_path(self, video_id: str) -> Optional[Path]:
         """The finished cached file for *video_id*, if one is stored."""
@@ -255,7 +262,7 @@ class StreamCache:
             except OSError:
                 continue
             return path
-        return None
+        return self.discovery_lookup(vid) if self.discovery_lookup else None
 
     def streamable_path(
         self, video_id: str, max_seconds: Optional[int] = None
@@ -275,8 +282,9 @@ class StreamCache:
         if path is None:
             return None
         if limit and _probed_seconds(path) > limit:
-            with contextlib.suppress(OSError):
-                path.unlink()
+            if path.parent == self._dir:
+                with contextlib.suppress(OSError):
+                    path.unlink()
             logger.warning(
                 'Stream cache refused an overlong file for videoId={}',
                 video_id,
@@ -290,6 +298,7 @@ class StreamCache:
         *,
         cookies_file: str = '',
         max_seconds: Optional[int] = None,
+        owner=None,
     ) -> Path:
         """The cached audio file for *video_id*, downloading it first.
 
@@ -301,6 +310,8 @@ class StreamCache:
         """
 
         vid = clean_video_id(video_id)
+        if vid in self._discovery_jobs:
+            await asyncio.shield(self._discovery_jobs[vid])
         cached = self.streamable_path(vid, max_seconds)
         if cached is not None:
             return cached
@@ -308,7 +319,7 @@ class StreamCache:
         if job is None or job.task.cancelling():
             job = _StreamJob(
                 asyncio.ensure_future(
-                    self._run(vid, cookies_file, max_seconds)
+                    self._run(vid, cookies_file, max_seconds, owner)
                 )
             )
             self._jobs[vid] = job
@@ -325,6 +336,67 @@ class StreamCache:
             ):
                 job.task.cancel()
 
+    @contextlib.asynccontextmanager
+    async def discovery_source(
+        self, video_id, cookies_file, max_seconds, budget, *, owner=None
+    ):
+        """Stage a single prefetch; a player joining it waits for publication."""
+        vid = clean_video_id(video_id)
+        ready = self.streamable_path(vid, max_seconds)
+        if ready is not None or vid in self._jobs:
+            yield ready or await self.get(
+                vid,
+                cookies_file=cookies_file,
+                max_seconds=max_seconds,
+                owner=owner,
+            )
+            return
+        self._dir.mkdir(parents=True, exist_ok=True)
+        done = asyncio.get_running_loop().create_future()
+        self._discovery_jobs[vid] = done
+        try:
+            async with self._semaphore:
+                with tempfile.TemporaryDirectory(
+                    prefix='.mix-', dir=self._dir
+                ) as directory:
+                    folder = Path(directory)
+                    worker = asyncio.create_task(
+                        asyncio.to_thread(
+                            self._fetch_or_reuse,
+                            vid,
+                            cookies_file,
+                            owner,
+                            folder,
+                            budget,
+                        )
+                    )
+                    try:
+                        await asyncio.shield(worker)
+                    except asyncio.CancelledError:
+                        # The worker owns the staging directory until yt-dlp returns.
+                        await worker
+                        raise
+                    path = next(
+                        (
+                            p
+                            for p in folder.glob(f'{vid}.*')
+                            if p.is_file()
+                            and p.suffix not in {'.part', '.ytdl'}
+                            and p.stat().st_size
+                        ),
+                        None,
+                    )
+                    if (
+                        path
+                        and max_seconds
+                        and _probed_seconds(path) > max_seconds
+                    ):
+                        raise TrackTooLongError(too_long_detail(max_seconds))
+                    yield path
+        finally:
+            self._discovery_jobs.pop(vid, None)
+            done.set_result(None)
+
     def _job_done(self, video_id: str, task: asyncio.Task[Path]) -> None:
         job = self._jobs.get(video_id)
         if job is not None and job.task is task:
@@ -334,7 +406,11 @@ class StreamCache:
             task.exception()
 
     async def _run(
-        self, video_id: str, cookies_file: str, max_seconds: Optional[int]
+        self,
+        video_id: str,
+        cookies_file: str,
+        max_seconds: Optional[int],
+        owner=None,
     ) -> Path:
         self._dir.mkdir(parents=True, exist_ok=True)
         async with self._semaphore:
@@ -345,7 +421,9 @@ class StreamCache:
             self._jobs[video_id].fetch_started = True
             self.running += 1
             try:
-                await asyncio.to_thread(self._fetch, video_id, cookies_file)
+                await asyncio.to_thread(
+                    self._fetch_or_reuse, video_id, cookies_file, owner
+                )
             finally:
                 self.running -= 1
             found = self.streamable_path(video_id, max_seconds)
@@ -356,12 +434,75 @@ class StreamCache:
             await asyncio.to_thread(self.prune)
             return found
 
-    def _fetch(self, video_id: str, cookies_file: str) -> None:
+    def _fetch_or_reuse(
+        self, vid, cookies, owner, directory=None, budget=None
+    ):
+        local = (
+            self.library_recording(owner, vid)
+            if self.library_recording and owner is not None
+            else None
+        )
+        if local is None:
+            if directory is None:
+                return self._fetch(vid, cookies)
+            return self._fetch(vid, cookies, directory, budget)
+        # Export only the audio, using a neutral filename and no embedded tags.
+        # The temporary name never matches the cache reader's video-id glob.
+        folder = directory or self._dir
+        with tempfile.TemporaryDirectory(dir=folder, prefix='.audio-') as temp:
+            dest = Path(temp) / 'audio.m4a'
+            codec = (
+                'copy' if local.suffix.lower() in {'.aac', '.m4a'} else 'aac'
+            )
+            args = [
+                'ffmpeg',
+                '-nostdin',
+                '-v',
+                'error',
+                '-protocol_whitelist',
+                'file,pipe',
+                '-i',
+                str(local),
+                '-map',
+                '0:a:0',
+                '-map_metadata',
+                '-1',
+                '-map_metadata:s:a',
+                '-1',
+                '-map_chapters',
+                '-1',
+                '-c:a',
+                codec,
+            ]
+            # A limited preview is never published truncated.
+            if budget is not None:
+                args.extend(['-fs', str(budget + 1)])
+            try:
+                subprocess.run(
+                    [*args, str(dest)],
+                    check=True,
+                    capture_output=True,
+                    timeout=600,
+                )
+            except (subprocess.SubprocessError, OSError) as exc:
+                raise ValueError(
+                    'Could not prepare the server recording'
+                ) from exc
+            if budget is None or (
+                dest.stat().st_size <= budget
+                and _probed_seconds(dest) + 1 >= _probed_seconds(local)
+            ):
+                os.replace(dest, folder / f'{vid}.m4a')
+
+    def _fetch(
+        self, video_id: str, cookies_file: str, directory=None, budget=None
+    ) -> None:
         """Download *video_id*'s audio into the cache dir (blocking)."""
 
         opts: dict[str, Any] = {
             'format': 'bestaudio[ext=m4a]/bestaudio/best',
-            'outtmpl': str(self._dir / f'{video_id}.%(ext)s'),
+            'hls_prefer_native': True,
+            'outtmpl': str((directory or self._dir) / f'{video_id}.%(ext)s'),
             'quiet': True,
             'noprogress': True,
             'logger': _YtdlpLogger(),
@@ -375,6 +516,8 @@ class StreamCache:
             },
             'remote_components': ['ejs:github'],
         }
+        if budget is not None:
+            opts['max_filesize'] = budget
         if os.getenv('DOWNTIFY_FORCE_IPV4', '').strip() in {
             '1',
             'true',
@@ -395,6 +538,7 @@ class StreamCache:
         url = f'https://www.youtube.com/watch?v={video_id}'
         try:
             with private_cookiefile(opts), yt_dlp.YoutubeDL(opts) as ydl:
+                download_bandwidth.attach(ydl)
                 ydl.download([url])
         except Exception as exc:
             if is_age_restricted_error(str(exc)):
@@ -456,6 +600,9 @@ def stream_cache_from_env(data_dir: Any) -> StreamCache:
             return default
 
     base = Path(data_dir) if not isinstance(data_dir, Path) else data_dir
+    for abandoned in (base / 'stream_cache').glob('.mix-*'):
+        if abandoned.is_dir() and not abandoned.is_symlink():
+            shutil.rmtree(abandoned)
     return StreamCache(
         base / 'stream_cache',
         max_bytes=_int('DOWNTIFY_STREAM_CACHE_MB', DEFAULT_STREAM_CACHE_MB)
