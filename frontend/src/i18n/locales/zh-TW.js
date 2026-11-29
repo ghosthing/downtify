@@ -386,6 +386,15 @@ export default {
     playlist: '播放清單',
   },
   similar: {
+    personalSize: '我的快取大小',
+    quotaHint: '0 表示停用預先載入。每個帳號上限為 {max} MiB。',
+    fileLimit: '我的所有播放清單最多快取的檔案數（0 表示不限）',
+    clearMine: '清空我的快取',
+    serverCache: '伺服器快取',
+    serverCeiling: '每個帳號的容量上限（MiB）',
+    clearAll: '清空所有使用者的快取',
+    clearAllHint:
+      '清除所有帳號的快取，包括未列出的檔案。已存入音樂庫的歌曲將保留。',
     prefetchCount: '每個播放清單預載的推薦歌曲數（1–50）',
     cacheLimit: '快取大小上限',
     cacheUsed: '已使用空間',

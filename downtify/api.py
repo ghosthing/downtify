@@ -8040,6 +8040,39 @@ def _mix_cache():
     return state.mix_cache
 
 
+@router.get('/api/me/discovery-cache')
+async def personal_discovery_cache(request: Request):
+    return await asyncio.to_thread(
+        _mix_cache().status, request_user_id(request)
+    )
+
+
+@router.put('/api/me/discovery-cache')
+async def personal_discovery_limits(request: Request):
+    cache = _mix_cache()
+    owner = request_user_id(request)
+    payload = await _json_object(request)
+    try:
+        await asyncio.to_thread(
+            cache.configure_account,
+            owner,
+            payload.get('tracks'),
+            payload.get('mib'),
+            payload.get('max_files'),
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return await asyncio.to_thread(cache.status, owner)
+
+
+@router.delete('/api/me/discovery-cache')
+async def clear_personal_discovery_cache(request: Request):
+    cache = _mix_cache()
+    owner = request_user_id(request)
+    await asyncio.to_thread(cache.clear, owner)
+    return await asyncio.to_thread(cache.status, owner)
+
+
 @router.get('/api/settings/discovery-cache')
 async def discovery_cache_info():
     return _mix_cache().status()
@@ -8050,7 +8083,9 @@ async def discovery_cache_settings(request: Request):
     cache = _mix_cache()
     payload = await _json_object(request)
     try:
-        cache.configure(payload.get('tracks'), payload.get('mib'))
+        await asyncio.to_thread(
+            cache.configure, payload.get('tracks'), payload.get('mib')
+        )
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
     return cache.status()
@@ -8059,7 +8094,7 @@ async def discovery_cache_settings(request: Request):
 @router.delete('/api/settings/discovery-cache')
 async def clear_discovery_cache():
     cache = _mix_cache()
-    cache.clear()
+    await asyncio.to_thread(cache.clear)
     return cache.status()
 
 
@@ -8089,7 +8124,7 @@ async def playlist_discovery_mix(request: Request):
             entries_for_request(request),
             artist,
             title,
-            cache.status()['tracks'],
+            cache.status(owner)['tracks'],
         )
         return tracks
     token, visit = (str(payload.get(k) or '') for k in ('token', 'visit'))
@@ -8155,7 +8190,7 @@ async def playlist_discovery_mix(request: Request):
             song['song_id'],
             stream.resolve_cookies_file(state.cookies_store),
             limit,
-            cache.status()['mib'] * 1024**2,
+            cache.status(owner)['mib'] * 1024**2,
             owner=owner,
         ) as path:
             yield path
@@ -11140,7 +11175,7 @@ async def stream_file_endpoint(
         record_stream_fetch_traffic(path, request_user_id(request))
     response = (
         state.mix_cache.response
-        if state.mix_cache and path.parent == state.mix_cache.directory
+        if state.mix_cache and state.mix_cache.owns_path(path)
         else FileResponse
     )
     return response(

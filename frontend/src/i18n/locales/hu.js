@@ -415,6 +415,16 @@ export default {
     playlist: 'Lejátszási lista',
   },
   similar: {
+    personalSize: 'Saját gyorsítótár mérete',
+    quotaHint: 'A 0 kikapcsolja az előtöltést. Fiókonkénti maximum: {max} MiB.',
+    fileLimit:
+      'Gyorsítótárazott fájlok maximuma az összes listámon (0 = korlátlan)',
+    clearMine: 'Saját gyorsítótár ürítése',
+    serverCache: 'A kiszolgáló gyorsítótára',
+    serverCeiling: 'Maximális MiB fiókonként',
+    clearAll: 'Minden gyorsítótár ürítése',
+    clearAllHint:
+      'Minden fiók gyorsítótára törlődik, a listán kívüli fájlokkal együtt. A mentett zenék megmaradnak.',
     prefetchCount: 'Előre betöltött ajánlások listánként (1–50)',
     cacheLimit: 'Gyorsítótár maximális mérete',
     cacheUsed: 'Foglalt terület',

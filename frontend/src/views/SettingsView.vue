@@ -1616,7 +1616,6 @@ const sections = computed(() =>
         id: 'discovery-cache',
         icon: 'wand',
         label: t('similar.playlistDiscovery'),
-        admin: true,
       },
       {
         id: 'sources',

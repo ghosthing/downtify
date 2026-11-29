@@ -380,6 +380,15 @@ export default {
     playlist: '播放列表',
   },
   similar: {
+    personalSize: '我的缓存大小',
+    quotaHint: '0 表示关闭预加载。每个账号最多 {max} MiB。',
+    fileLimit: '我的所有歌单最多缓存的文件数（0 表示不限）',
+    clearMine: '清空我的缓存',
+    serverCache: '服务器缓存',
+    serverCeiling: '每个账号的容量上限（MiB）',
+    clearAll: '清空所有用户的缓存',
+    clearAllHint:
+      '清除所有账号的缓存，包括未列出的文件。已收藏到曲库的音乐将保留。',
     prefetchCount: '每个播放列表预加载的推荐歌曲数（1–50）',
     cacheLimit: '最大缓存大小',
     cacheUsed: '已用空间',

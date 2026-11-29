@@ -424,6 +424,15 @@ export default {
     playlist: 'Playlist',
   },
   similar: {
+    personalSize: 'Mein Cache-Speicher',
+    quotaHint: '0 deaktiviert das Vorladen. Maximum pro Konto: {max} MiB.',
+    fileLimit: 'Maximale Dateianzahl für alle meine Playlists (0 = unbegrenzt)',
+    clearMine: 'Meinen Cache leeren',
+    serverCache: 'Server-Cache',
+    serverCeiling: 'Maximale MiB pro Konto',
+    clearAll: 'Alle Caches leeren',
+    clearAllHint:
+      'Löscht auch nicht gelistete Cache-Dateien aller Konten. Gespeicherte Musik bleibt erhalten.',
     prefetchCount: 'Vorab geladene Empfehlungen pro Playlist (1–50)',
     cacheLimit: 'Maximale Cachegröße',
     cacheUsed: 'Belegter Speicher',

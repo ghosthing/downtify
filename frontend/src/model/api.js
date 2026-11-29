@@ -206,10 +206,13 @@ function getPlaylistMix(payload) {
 }
 
 const discoveryCacheSettings = {
-  get: () => API.get('/api/settings/discovery-cache'),
-  save: (tracks, mib) =>
-    API.put('/api/settings/discovery-cache', { tracks, mib }),
-  clear: () => API.delete('/api/settings/discovery-cache'),
+  get: () => API.get('/api/me/discovery-cache'),
+  save: (tracks, mib, max_files) =>
+    API.put('/api/me/discovery-cache', { tracks, mib, max_files }),
+  clear: () => API.delete('/api/me/discovery-cache'),
+  server: () => API.get('/api/settings/discovery-cache'),
+  saveServer: (mib) => API.put('/api/settings/discovery-cache', { mib }),
+  clearAll: () => API.delete('/api/settings/discovery-cache'),
 }
 
 function saveDiscoveryTrack(payload) {

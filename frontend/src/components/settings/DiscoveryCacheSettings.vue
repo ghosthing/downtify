@@ -1,9 +1,9 @@
 <template>
   <SettingGroup :title="t('similar.playlistDiscovery')">
     <form
-      v-if="status"
+      v-if="personal"
       class="grid gap-4 px-5 py-4 sm:grid-cols-2"
-      @submit.prevent="save"
+      @submit.prevent="run(savePersonal)"
     >
       <UiInput
         v-model="tracks"
@@ -15,37 +15,75 @@
       <UiInput
         v-model="mib"
         type="number"
-        min="1"
-        max="2147483647"
-        :label="t('similar.cacheLimit')"
+        min="0"
+        :max="personal.server_mib"
         suffix="MiB"
+        :label="t('similar.personalSize')"
+        :hint="t('similar.quotaHint', { max: personal.server_mib })"
+      />
+      <UiInput
+        v-model="files"
+        type="number"
+        min="0"
+        max="2147483647"
+        :label="t('similar.fileLimit')"
       />
       <UiButton
         type="submit"
         variant="primary"
-        class="justify-self-start"
+        class="self-end justify-self-start"
         :disabled="busy || !valid || !dirty"
+        >{{ t('settings.save') }}</UiButton
       >
-        {{ t('settings.save') }}
-      </UiButton>
     </form>
     <SettingRow
-      v-if="status"
+      v-if="personal"
       :label="t('similar.cacheUsed')"
-      :description="
-        formatBytes(status.bytes) +
-        ' / ' +
-        formatBytes(status.mib * 1024 ** 2) +
-        ' · ' +
-        t('usage.files', { count: status.files })
-      "
+      :description="usage(personal)"
     >
-      <UiButton icon="trash" variant="ghost" :disabled="busy" @click="clear">{{
-        t('similar.clearCache')
-      }}</UiButton>
+      <UiButton
+        icon="trash"
+        variant="ghost"
+        :disabled="busy"
+        @click="run(api.clear)"
+        >{{ t('similar.clearMine') }}</UiButton
+      >
     </SettingRow>
-    <p v-if="error" class="px-5 py-2 text-danger" role="alert">{{ error }}</p>
   </SettingGroup>
+  <SettingGroup v-if="isAdmin && server" :title="t('similar.serverCache')">
+    <form
+      class="grid gap-4 px-5 py-4 sm:grid-cols-2"
+      @submit.prevent="run(saveServer)"
+    >
+      <UiInput
+        v-model="ceiling"
+        type="number"
+        min="1"
+        max="2147483647"
+        suffix="MiB"
+        :label="t('similar.serverCeiling')"
+      />
+      <UiButton
+        type="submit"
+        variant="primary"
+        class="self-end justify-self-start"
+        :disabled="
+          busy || !integer(ceiling, 1, 2147483647) || +ceiling === server.mib
+        "
+        >{{ t('settings.save') }}</UiButton
+      >
+    </form>
+    <SettingRow :label="t('similar.cacheUsed')" :description="usage(server)">
+      <UiButton
+        icon="trash"
+        variant="ghost"
+        :disabled="busy"
+        @click="clearAll"
+        >{{ t('similar.clearAll') }}</UiButton
+      >
+    </SettingRow>
+  </SettingGroup>
+  <p v-if="error" class="px-5 py-2 text-danger" role="alert">{{ error }}</p>
 </template>
 
 <script setup>
@@ -55,71 +93,106 @@ import SettingRow from './SettingRow.vue'
 import UiButton from '../ui/UiButton.vue'
 import UiInput from '../ui/UiInput.vue'
 import API from '/src/model/api'
+import { useAuth } from '/src/model/auth'
+import { useUi } from '/src/model/ui'
 import { formatBytes } from '/src/lib/format'
 import { useI18n } from '/src/i18n'
 
+const api = API.discoveryCacheSettings
+const { isAdmin } = useAuth()
+const ui = useUi()
 const { t } = useI18n()
-const status = ref(null)
-const tracks = ref('')
-const mib = ref('')
-const busy = ref(false)
-const error = ref('')
-let revision = 0
-let timer
-let mounted = false
+const personal = ref(null),
+  server = ref(null)
+const tracks = ref(''),
+  mib = ref(''),
+  files = ref(''),
+  ceiling = ref('')
+const busy = ref(false),
+  error = ref('')
+let revision = 0,
+  timer,
+  mounted = false
+const integer = (v, min, max) =>
+  v !== '' && Number.isInteger(+v) && +v >= min && +v <= max
 const valid = computed(
   () =>
-    Number.isInteger(+tracks.value) &&
-    +tracks.value >= 1 &&
-    +tracks.value <= 50 &&
-    Number.isInteger(+mib.value) &&
-    +mib.value >= 1 &&
-    +mib.value <= 2147483647
+    personal.value &&
+    integer(tracks.value, 1, 50) &&
+    integer(mib.value, 0, personal.value.server_mib) &&
+    integer(files.value, 0, 2147483647)
 )
 const dirty = computed(
   () =>
-    +tracks.value !== status.value?.tracks || +mib.value !== status.value?.mib
+    personal.value &&
+    (+tracks.value !== personal.value.tracks ||
+      +mib.value !== personal.value.mib ||
+      +files.value !== personal.value.max_files)
 )
-async function update(action, reset) {
-  const serial = ++revision
-  try {
-    const { data } = await action()
-    if (serial !== revision) return
-    if (reset || !status.value || !dirty.value) {
-      tracks.value = String(data.tracks)
-      mib.value = String(data.mib)
-    }
-    status.value = data
-    error.value = ''
-  } catch (err) {
-    if (serial === revision)
-      error.value = err?.response?.data?.detail || err.message
+const usage = (row) =>
+  formatBytes(row.bytes) + ' · ' + t('usage.files', { count: row.files })
+async function refresh(reset) {
+  const id = ++revision
+  const [mine, all] = await Promise.all([
+    api.get(),
+    isAdmin.value ? api.server() : null,
+  ])
+  if (id !== revision || !mounted) return
+  if (reset === 'personal' || !dirty.value) {
+    tracks.value = String(mine.data.tracks)
+    mib.value = String(mine.data.mib)
+    files.value = String(mine.data.max_files)
   }
+  if (
+    all &&
+    (reset === 'server' || !server.value || +ceiling.value === server.value.mib)
+  )
+    ceiling.value = String(all.data.mib)
+  personal.value = mine.data
+  server.value = all?.data
+  error.value = ''
 }
-async function poll() {
-  if (!busy.value) await update(API.discoveryCacheSettings.get, false)
-  if (mounted) timer = setTimeout(poll, 4000)
+const savePersonal = async () => {
+  await api.save(+tracks.value, +mib.value, +files.value)
+  return 'personal'
 }
-async function save() {
-  if (!valid.value || busy.value) return
-  busy.value = true
-  try {
-    await update(
-      () => API.discoveryCacheSettings.save(+tracks.value, +mib.value),
-      true
-    )
-  } finally {
-    busy.value = false
-  }
+const saveServer = async () => {
+  await api.saveServer(+ceiling.value)
+  return 'server'
 }
-async function clear() {
+const report = (err) => {
+  error.value = err?.response?.data?.detail || err.message
+}
+async function run(action) {
   if (busy.value) return
   busy.value = true
+  ++revision
   try {
-    await update(API.discoveryCacheSettings.clear, false)
+    await refresh(await action())
+  } catch (err) {
+    report(err)
   } finally {
     busy.value = false
   }
+}
+async function clearAll() {
+  if (
+    await ui.confirm({
+      title: t('similar.clearAll'),
+      body: t('similar.clearAllHint'),
+      confirmLabel: t('similar.clearAll'),
+      danger: true,
+    })
+  )
+    await run(api.clearAll)
+}
+async function poll() {
+  try {
+    if (!busy.value) await refresh()
+  } catch (err) {
+    report(err)
+  }
+  if (mounted) timer = setTimeout(poll, 4000)
 }
 onMounted(() => {
   mounted = true

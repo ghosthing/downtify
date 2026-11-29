@@ -407,6 +407,15 @@ export default {
     playlist: 'Playlist',
   },
   similar: {
+    personalSize: 'My cache size',
+    quotaHint: '0 disables preloading. Server maximum per account: {max} MiB.',
+    fileLimit: 'Maximum cached files across my playlists (0 = unlimited)',
+    clearMine: 'Clear my cache',
+    serverCache: 'Server cache settings',
+    serverCeiling: 'Maximum MiB per account',
+    clearAll: 'Clear all users’ caches',
+    clearAllHint:
+      'This removes all Discovery cache files for all accounts, including unlisted files. Songs saved to the music library are kept.',
     prefetchCount: 'Suggestions to preload per playlist (1–50)',
     cacheLimit: 'Maximum cache size',
     cacheUsed: 'Cache storage used',

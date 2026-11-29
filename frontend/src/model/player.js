@@ -274,11 +274,6 @@ function addDiscoveryTracks(candidates, startIndex = currentIndex.value) {
   )
   if (mixed.length === originals.length) return false
   playlist.value = mixed
-  // Results arriving during the second original still get a head start.
-  const twoAhead = mixed[currentIndex.value + 2]
-  if (twoAhead?.discovery && twoAhead.stream && twoAhead.video_id) {
-    void warmServerCache(twoAhead.video_id)
-  }
   prefetchedFor = -1
   maybePrefetch()
   return true
@@ -440,17 +435,6 @@ let prefetchedFor = -1
 function maybePrefetch() {
   if (currentIndex.value < 0 || prefetchedFor === currentIndex.value) return
   prefetchedFor = currentIndex.value
-  // Begin downloading each discovery track at the start of its block
-  // of three originals. The normal one-ahead prefetch still applies.
-  const later = playlist.value[currentIndex.value + 3]
-  if (
-    context.value?.discovery &&
-    later?.discovery &&
-    later.stream &&
-    later.video_id
-  ) {
-    void warmServerCache(later.video_id)
-  }
   prefetchTrackNormalization(playlist.value[nextIndex()])
   prefetchNext()
 }
@@ -520,9 +504,8 @@ function prefetchNext() {
       if (playlist.value === list && playlist.value[upcoming] === track) {
         playlist.value[upcoming] = { ...track, url }
       }
-      // Warm the server download too, so the file (not just its URL)
-      // already waits when the turn comes.
-      warmServerCache(videoId)
+      // The server schedules discovery preloads within the listener’s quotas.
+      if (!track.discovery) warmServerCache(videoId)
     },
     () => {
       // Silent: advancing into it resolves again, with an error then.

@@ -103,7 +103,7 @@ describe('streaming in the player queue', () => {
       'E',
       'F',
     ])
-    expect(warmServerCache).toHaveBeenCalledWith('abcdefghijk')
+    expect(warmServerCache).not.toHaveBeenCalled()
     player.endDiscovery()
     expect(player.playlist.value.map((t) => t.title)).toEqual(
       list.map((t) => t.title)
@@ -111,6 +111,18 @@ describe('streaming in the player queue', () => {
     expect(player.currentIndex.value).toBe(1)
     expect(audio.currentTime).toBe(12)
     expect(audio.play).toHaveBeenCalledTimes(plays)
+  })
+
+  it('resolves the next discovery URL without starting a second preload', async () => {
+    player.playList(['A', 'B', 'C', 'D'].map(lib), {
+      context: { discovery: true },
+    })
+    player.addDiscoveryTracks([pending('X')])
+    player.playAt(2)
+    await vi.waitFor(() =>
+      expect(player.playlist.value[3].url).toBe('https://stream.example/X')
+    )
+    expect(warmServerCache).not.toHaveBeenCalled()
   })
 
   it('resolves an unstored track before playing it', async () => {

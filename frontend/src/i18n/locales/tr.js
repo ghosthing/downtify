@@ -414,6 +414,15 @@ export default {
     playlist: 'Çalma listesi',
   },
   similar: {
+    personalSize: 'Önbelleğimin boyutu',
+    quotaHint: '0 ön yüklemeyi kapatır. Hesap başına en fazla {max} MiB.',
+    fileLimit: 'Tüm listelerimde en fazla önbellek dosyası (0 = sınırsız)',
+    clearMine: 'Önbelleğimi temizle',
+    serverCache: 'Sunucu önbelleği',
+    serverCeiling: 'Hesap başına en fazla MiB',
+    clearAll: 'Tüm önbellekleri temizle',
+    clearAllHint:
+      'Listelenmeyenler dahil tüm hesapların önbellek dosyaları silinir. Arşive kaydedilen müzik korunur.',
     prefetchCount: 'Liste başına önceden yüklenecek öneri (1–50)',
     cacheLimit: 'En büyük önbellek boyutu',
     cacheUsed: 'Kullanılan alan',

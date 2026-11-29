@@ -418,6 +418,16 @@ export default {
     playlist: 'Playlist',
   },
   similar: {
+    personalSize: 'Tamanho do meu cache',
+    quotaHint: '0 desativa o pré-carregamento. Máximo por conta: {max} MiB.',
+    fileLimit:
+      'Máximo de arquivos em cache nas minhas playlists (0 = ilimitado)',
+    clearMine: 'Limpar meu cache',
+    serverCache: 'Cache do servidor',
+    serverCeiling: 'Máximo de MiB por conta',
+    clearAll: 'Limpar todos os caches',
+    clearAllHint:
+      'Remove até arquivos de cache não listados de todas as contas. A música salva é mantida.',
     prefetchCount: 'Sugestões para pré-carregar por playlist (1–50)',
     cacheLimit: 'Tamanho máximo do cache',
     cacheUsed: 'Espaço usado',
