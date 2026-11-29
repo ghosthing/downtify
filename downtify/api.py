@@ -430,6 +430,7 @@ import json
 import mimetypes
 import re
 import shutil
+import subprocess
 import threading
 import time
 import uuid
@@ -472,6 +473,7 @@ from . import (
     cookie_refresh,
     cover_sources,
     deezer,
+    discovery_save,
     download_sources,
     integration_check,
     library_import,
@@ -8017,6 +8019,145 @@ def _split_owned(
             'match': how,
         })
     return wanted, owned
+
+
+def _discovery_destination(name, request):
+    entry = require_playlist_visible(name, request)
+    if entry.get('liked') or is_liked_playlist(name):
+        raise HTTPException(400, 'Choose a regular playlist')
+    if not (entry.get('mine', True) or entry.get('can_edit_tracks')):
+        raise HTTPException(403, 'This playlist is read-only')
+    return entry
+
+
+async def _discovery_audio(payload, folder, request, ctx):
+    file = str(payload.get('file') or '')
+    if file:
+        allowed = await asyncio.to_thread(
+            filter_paths_for_request, [file], request
+        )
+        if not allowed or not resolve_library_file(file, ctx):
+            raise HTTPException(404, 'Track not in the library')
+        return file
+    try:
+        vid = stream.clean_video_id(payload.get('video_id'))
+    except ValueError as exc:
+        raise HTTPException(400, 'Missing or invalid YouTube track') from exc
+    title = str(payload.get('title') or '').strip()[:300]
+    if not title:
+        raise HTTPException(400, 'Missing track title')
+    song = {
+        'name': title,
+        'song_id': vid,
+        'artists': [str(payload.get('artist') or '').strip()[:300]],
+        'album_name': str(payload.get('album') or '')[:300],
+        'explicit': payload.get('explicit') is True,
+    }
+    if state.downloader is None or state.stream_cache is None:
+        raise HTTPException(503, 'Audio is not ready')
+    with library_only.policy.external(state.settings):
+        policy = getattr(state.downloader, 'download_policy', None)
+        if policy and await asyncio.to_thread(policy.blocked, song):
+            raise HTTPException(409, 'This download is excluded')
+        try:
+            source = await state.stream_cache.get(
+                vid,
+                cookies_file=stream.resolve_cookies_file(state.cookies_store),
+                max_seconds=_max_track_duration_seconds(),
+            )
+            file = await asyncio.to_thread(
+                discovery_save.keep_audio,
+                state.downloader,
+                source,
+                song,
+                folder,
+            )
+        except (
+            ValueError,
+            TrackTooLongError,
+            OSError,
+            subprocess.SubprocessError,
+        ) as exc:
+            raise HTTPException(
+                503, 'Could not save the suggested audio'
+            ) from exc
+    await asyncio.to_thread(
+        _note_download_owner, file, request_user_id(request)
+    )
+    await asyncio.to_thread(merge_library_listing_file, ctx, file)
+    return file
+
+
+@router.post('/api/library/playlists/discovery')
+async def save_discovery_track(request: Request) -> dict[str, str]:
+    payload = await _json_object(request)
+    name = str(payload.get('name') or '').strip()
+    create = payload.get('create') is True
+    if not name or len(name) > 120 or is_liked_playlist(name):
+        raise HTTPException(400, 'Enter a regular playlist name')
+    ctx = library_context()
+    folder = m3u.sanitize_playlist_name(name)
+    if create:
+        catalog = state.playlist_catalog
+        names = await asyncio.to_thread(
+            existing_playlist_names, ctx.download_dir
+        )
+        if catalog:
+            names.update(
+                n.casefold()
+                for n in await asyncio.to_thread(catalog.list_playlist_names)
+            )
+        if folder.casefold() in names or is_liked_playlist(folder):
+            raise HTTPException(409, 'This playlist name is already in use')
+    else:
+        await asyncio.to_thread(_discovery_destination, name, request)
+    file = await _discovery_audio(payload, folder, request, ctx)
+    try:
+        if create:
+            row = await asyncio.to_thread(
+                create_manual_playlist,
+                ctx,
+                name,
+                state.manual_playlist_owners,
+                request_user_id(request),
+                state.playlist_shares,
+                files=[file],
+            )
+            name = row['name']
+        else:
+            # Permissions or the playlist may have changed during the download.
+            entry = await asyncio.to_thread(
+                _discovery_destination, name, request
+            )
+            if entry.get('manual'):
+                await asyncio.to_thread(
+                    edit_manual_playlist, ctx, name, add=[file]
+                )
+            else:
+                full = resolve_library_file(file, ctx)
+                if not full:
+                    raise HTTPException(404, 'Saved file is missing')
+                path = await asyncio.to_thread(
+                    m3u.find_m3u_for_name, ctx.download_dir, name
+                )
+                if state.settings.get('generate_m3u', True) and path:
+                    await asyncio.to_thread(
+                        m3u.keep_discovery_track, path, full
+                    )
+                elif state.playlist_catalog:
+                    await asyncio.to_thread(
+                        state.playlist_catalog.keep_discovery_file,
+                        name,
+                        file,
+                        full,
+                    )
+                else:
+                    raise HTTPException(409, 'Playlist is unavailable')
+    except ManualPlaylistError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from exc
+    invalidate_library_paths_cache()
+    await announce_playlists_changed()
+    return {'name': name, 'file': file}
 
 
 @router.post('/api/library/playlists')

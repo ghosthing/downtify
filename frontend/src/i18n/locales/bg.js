@@ -410,6 +410,8 @@ export default {
     playlist: 'Плейлист',
   },
   similar: {
+    addToNamed: 'Добавяне в {name}',
+    addToOther: 'Добавяне в друг плейлист…',
     playlistDiscovery: 'Режим за откриване',
     suggestion: 'Предложение',
     noPlaylistSuggestions: 'Няма предложения за добавяне.',

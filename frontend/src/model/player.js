@@ -260,7 +260,15 @@ function addDiscoveryTracks(candidates, startIndex = currentIndex.value) {
   const allowed = candidates.filter((t) => !libraryOnly.value || !t.stream)
   const mixed = discoveryQueue(
     originals,
-    allowed,
+    allowed.map((track) => ({
+      ...track,
+      discoverySave: {
+        name: context.value?.playlistName,
+        saved: [],
+        busy: false,
+        file: '',
+      },
+    })),
     currentIndex.value,
     startIndex
   )
@@ -281,7 +289,13 @@ function endDiscovery() {
   // Keep playback history and the current item. Only pending suggestions
   // leave the queue, so even an in-flight stream keeps its index.
   for (let i = playlist.value.length - 1; i > currentIndex.value; i--) {
-    if (playlist.value[i].discovery) removeAt(i)
+    if (
+      playlist.value[i].discovery &&
+      !playlist.value[i].discoverySave?.saved.includes(
+        context.value?.playlistName
+      )
+    )
+      removeAt(i)
   }
 }
 
@@ -353,7 +367,9 @@ function refreshTracks(byFile) {
     const fresh = byFile.get(track.file)
     if (fresh && fresh !== track) {
       changed = true
-      return track.discovery ? { ...fresh, discovery: true } : fresh
+      return track.discovery
+        ? { ...fresh, discovery: true, discoverySave: track.discoverySave }
+        : fresh
     }
     return track
   })

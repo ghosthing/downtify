@@ -45,6 +45,10 @@
           </p>
           <p class="truncate text-xs text-white/55">{{ current.artist }}</p>
         </div>
+        <DiscoverySaveButton
+          :track="current"
+          @choose="(song, mode) => picker.choose(song, mode)"
+        />
         <EqBars :size="12" :playing="player.isPlaying.value" />
       </div>
 
@@ -90,6 +94,10 @@
               }}</span>
             </span>
           </button>
+          <DiscoverySaveButton
+            :track="item.track"
+            @choose="(song, mode) => picker.choose(song, mode)"
+          />
           <span class="tabular text-xs text-white/45 group-hover:hidden">
             {{ item.track.duration ? formatDuration(item.track.duration) : '' }}
           </span>
@@ -117,6 +125,7 @@
         {{ t('player.queueEnds') }}
       </p>
     </div>
+    <DiscoveryPlaylistPicker ref="picker" />
   </div>
 </template>
 
@@ -124,12 +133,15 @@
 import { computed, ref } from 'vue'
 import AppIcon from '../ui/AppIcon.vue'
 import CoverArt from '../ui/CoverArt.vue'
+import DiscoveryPlaylistPicker from './DiscoveryPlaylistPicker.vue'
+import DiscoverySaveButton from './DiscoverySaveButton.vue'
 import EqBars from '../ui/EqBars.vue'
 import ExplicitBadge from '../ui/ExplicitBadge.vue'
 import { usePlayer } from '/src/model/player'
 import { formatDuration, splitLength } from '/src/lib/format'
 import { useI18n } from '/src/i18n'
 
+const picker = ref(null)
 const player = usePlayer()
 const { t } = useI18n()
 const dragOver = ref(-1)

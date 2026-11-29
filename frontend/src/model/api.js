@@ -197,6 +197,10 @@ function finderAlbum(albumId) {
 // ── Similar tracks (YouTube Music) ───────────────────────────────
 // Tracks similar to one track, by artist + title - see
 // downtify/providers.py. Needs no key.
+function saveDiscoveryTrack(payload) {
+  return API.post('/api/library/playlists/discovery', payload)
+}
+
 function getSimilarTracks(artist, track, limit = 20) {
   return API.get('/api/similar/tracks', { params: { artist, track, limit } })
 }
@@ -1348,6 +1352,7 @@ export default {
   finderTrackCounts,
   finderAlbum,
   getSimilarTracks,
+  saveDiscoveryTrack,
   getStreamUrl,
   prefetchStream,
   getArtistArt,

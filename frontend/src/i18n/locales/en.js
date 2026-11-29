@@ -407,6 +407,8 @@ export default {
     playlist: 'Playlist',
   },
   similar: {
+    addToNamed: 'Add to {name}',
+    addToOther: 'Add to another playlist…',
     playlistDiscovery: 'Discovery mix',
     suggestion: 'Suggestion',
     noPlaylistSuggestions: 'No suggestions could be added.',

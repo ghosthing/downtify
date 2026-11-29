@@ -426,6 +426,8 @@ export default {
     playlist: 'Λίστα αναπαραγωγής',
   },
   similar: {
+    addToNamed: 'Προσθήκη στο {name}',
+    addToOther: 'Προσθήκη σε άλλη λίστα…',
     playlistDiscovery: 'Λειτουργία ανακάλυψης',
     suggestion: 'Πρόταση',
     noPlaylistSuggestions: 'Δεν υπάρχουν προτάσεις για προσθήκη.',

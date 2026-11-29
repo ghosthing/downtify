@@ -380,6 +380,8 @@ export default {
     playlist: '播放列表',
   },
   similar: {
+    addToNamed: '添加到{name}',
+    addToOther: '添加到其他播放列表…',
     playlistDiscovery: '发现模式',
     suggestion: '推荐曲目',
     noPlaylistSuggestions: '没有可添加的推荐曲目。',

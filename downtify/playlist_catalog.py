@@ -59,7 +59,7 @@ def _text_order(dialect: Dialect) -> str:
     return ' COLLATE "C"' if dialect is Dialect.POSTGRES else ''
 
 
-class PlaylistCatalog:
+class PlaylistCatalog:  # noqa: PLR0904 -- one store for playlist membership
     """Maps playlist names to ordered track identities and library paths."""
 
     def __init__(self, path_or_db: str | Path | Database) -> None:
@@ -175,6 +175,23 @@ class PlaylistCatalog:
                 (pl_name, tid, ck, name, int(track_order)),
             )
 
+    def keep_discovery_file(
+        self, name: str, filename: str, full: Path
+    ) -> None:
+        """Append a picked file when the catalog is the playlist's source."""
+        key = 'discovery:' + filename
+        self.ensure_playlist(name)
+        with self._connect() as conn:
+            conn.execute(
+                """INSERT INTO playlist_tracks
+                   (playlist_name, track_spotify_id, content_key, filename, track_order)
+                   SELECT ?, ?, ?, ?, COALESCE(MAX(track_order), -1) + 1
+                   FROM playlist_tracks WHERE playlist_name = ?
+                   HAVING COUNT(CASE WHEN filename = ? THEN 1 END) = 0
+                   ON CONFLICT(playlist_name, track_spotify_id) DO NOTHING""",
+                (name, key, file_content_key(full), filename, name, filename),
+            )
+
     def replace_playlist_tracks(
         self,
         playlist_name: str,
@@ -195,7 +212,8 @@ class PlaylistCatalog:
         self.ensure_playlist(pl_name, spotify_id=spotify_id, user_id=user_id)
         with self._connect() as conn:
             conn.execute(
-                'DELETE FROM playlist_tracks WHERE playlist_name = ?',
+                'DELETE FROM playlist_tracks WHERE playlist_name = ? '
+                "AND track_spotify_id NOT LIKE 'discovery:%'",
                 (pl_name,),
             )
         for index, (song, filename, full_path) in enumerate(rows):

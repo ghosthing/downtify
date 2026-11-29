@@ -20,7 +20,7 @@ You don't have to type, either: every track row in the app carries a **Similar**
 
 Select **Discovery mix** on a playlist to mix suggestions into the web player's queue. The current playlist track counts as the first original when you enable discovery during ordered playback. The earliest suggestion is the fourth item, after three originals. Each later suggestion also follows three originals. A late recommendation waits for the next eligible slot. If fewer than three originals remain, no suggestion is inserted.
 
-The player requests up to 30 candidates and starts warming the next suggested stream while the originals play. Turn discovery off to remove upcoming suggestions. The saved playlist keeps its original tracks.
+The player requests up to 30 candidates and starts warming the next suggested stream while the originals play. Turn discovery off to remove upcoming suggestions. The saved playlist changes only when you choose a destination from **+** on a suggestion in **Up next**. Choose the current playlist, pick another writable playlist, or create a named playlist with the song. The same menu works while the suggestion is playing. Saving reuses a local track or imports the stream cache into the library. Adding the saved suggestion to another playlist reuses that file. **×** removes an upcoming item from the playback queue.
 
 ## API
 

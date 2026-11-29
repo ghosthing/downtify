@@ -415,6 +415,8 @@ export default {
     playlist: 'Lejátszási lista',
   },
   similar: {
+    addToNamed: 'Hozzáadás ehhez: {name}',
+    addToOther: 'Hozzáadás másik listához…',
     playlistDiscovery: 'Felfedezés mód',
     suggestion: 'Ajánlás',
     noPlaylistSuggestions: 'Nincs hozzáadható ajánlás.',

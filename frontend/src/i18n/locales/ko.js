@@ -406,6 +406,8 @@ export default {
     playlist: '재생목록',
   },
   similar: {
+    addToNamed: '{name}에 추가',
+    addToOther: '다른 재생목록에 추가…',
     playlistDiscovery: '음악 발견 모드',
     suggestion: '추천곡',
     noPlaylistSuggestions: '추가할 추천곡이 없습니다.',

@@ -457,6 +457,8 @@ export default {
     playlist: 'Плейлист',
   },
   similar: {
+    addToNamed: 'Добавить в {name}',
+    addToOther: 'Добавить в другой плейлист…',
     playlistDiscovery: 'Режим открытий',
     suggestion: 'Рекомендация',
     noPlaylistSuggestions: 'Нет рекомендаций для добавления.',

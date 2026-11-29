@@ -386,6 +386,8 @@ export default {
     playlist: '播放清單',
   },
   similar: {
+    addToNamed: '加入{name}',
+    addToOther: '加入其他播放清單…',
     playlistDiscovery: '探索模式',
     suggestion: '推薦曲目',
     noPlaylistSuggestions: '沒有可加入的推薦曲目。',

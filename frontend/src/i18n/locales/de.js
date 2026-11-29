@@ -424,6 +424,8 @@ export default {
     playlist: 'Playlist',
   },
   similar: {
+    addToNamed: 'Zu {name} hinzufügen',
+    addToOther: 'Zu anderer Playlist hinzufügen…',
     playlistDiscovery: 'Entdeckungsmodus',
     suggestion: 'Empfehlung',
     noPlaylistSuggestions: 'Keine Empfehlungen zum Hinzufügen.',

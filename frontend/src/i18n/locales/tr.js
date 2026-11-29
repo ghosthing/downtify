@@ -414,6 +414,8 @@ export default {
     playlist: 'Çalma listesi',
   },
   similar: {
+    addToNamed: '{name} listesine ekle',
+    addToOther: 'Başka listeye ekle…',
     playlistDiscovery: 'Keşif modu',
     suggestion: 'Öneri',
     noPlaylistSuggestions: 'Eklenecek öneri yok.',
